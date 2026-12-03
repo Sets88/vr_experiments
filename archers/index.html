@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>VR Archers — a WebXR bow-and-arrow shootout</title>
+  <meta name="description" content="An experimental WebXR game: a random walled map, NPC archers that hunt the player, and a bow you actually draw.">
+  <meta name="theme-color" content="#0a0f1e">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../engine/css/base.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "../engine/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="crosshair" hidden></div>
+  <div id="power" hidden><div id="power-fill"></div></div>
+
+  <main id="overlay">
+    <div class="panel">
+      <header>
+        <h1>VR <span>ARCHERS</span></h1>
+        <p class="tagline">Find the archers before they find you</p>
+      </header>
+
+      <p id="result" role="status" hidden></p>
+
+      <section id="run" hidden>
+        <p id="run-room" hidden>Room <b id="run-code"></b> <span class="soft">· a friend joins with this code and plays from the next game</span> <button type="button" id="btn-copy-run">Copy invite link</button></p>
+        <div id="run-cards" hidden>
+          <h2>Your cards</h2>
+          <div id="run-build"></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Mode</h2>
+        <div id="mode-cards"></div>
+        <div id="room">
+          <p id="room-status" role="status"></p>
+          <div class="room-row" id="room-share" hidden>
+            <input id="room-link" type="text" readonly aria-label="Link to this room">
+            <button type="button" id="btn-copy">Copy link</button>
+            <button type="button" id="btn-leave">Leave room</button>
+          </div>
+          <div class="room-row" id="room-join">
+            <input id="room-code" type="text" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code">
+            <button type="button" id="btn-join">Join a room</button>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Map size</h2>
+        <div id="size-cards"></div>
+      </section>
+
+      <section>
+        <h2>Difficulty</h2>
+        <div id="diff-cards"></div>
+      </section>
+
+      <section>
+        <h2>Mouse sensitivity <span class="soft">· playing on screen</span></h2>
+        <div class="slider-row">
+          <input id="sens" type="range" step="0.1" value="1" aria-label="Mouse sensitivity">
+          <output id="sens-value" for="sens">×1.0</output>
+        </div>
+      </section>
+
+      <section class="actions">
+        <button type="button" id="btn-vr" class="primary" disabled>Enter VR</button>
+        <button type="button" id="btn-desktop">Play on screen</button>
+      </section>
+      <p id="xr-note" role="status">Checking WebXR support…</p>
+
+      <section class="rules">
+        <div>
+          <h3>Rules</h3>
+          <ul>
+            <li>The map is new every time, and so is the scenery: day, sunset, moonlit night, snow or desert. Walls come in different heights: crouch behind the low ones, shoot over them.</li>
+            <li>Enemies roam and look for you. They only notice you when facing you — then they shoot. Arrows can be dodged. Slip behind a wall and they run to where they last saw you, then check the way you were heading and the cover nearby before giving up.</li>
+            <li>An archer has three hearts: a headshot takes three, a body shot one. You have three too, and any hit takes one.</li>
+            <li>Get too close and an archer puts the bow away, pulls a knife and charges. Hitting him breaks the swing.</li>
+            <li>Each round brings more enemies until the map is full, and the mix keeps shifting from regular archers towards tougher foes: brutes in helmets (5 hearts), grenadiers, and harpies that fly over low walls. On round 15 and every 5th round after it a boss arrives: first the <b>Boss</b> — huge, with bow and grenades, calling in backup — then on round 20 the <b>Harpy Queen</b> — flying, very fast, 45 hearts, calling in harpies — and they keep taking turns.</li>
+            <li>From round 5 a <b>sniper</b> may turn up: he sees and shoots from much farther than anyone else and his arrow takes two hearts, but he aims for a couple of seconds and a red beam runs from his eye to his target the whole time. When the beam freezes and flares up he fires along it half a second later — step off the line, break line of sight, or hit him first: any hit makes him start over.</li>
+            <li>From round 7 there may be a <b>shaman</b> in a pointed hat with a green glow. Every 5 s he restores a heart to the most wounded enemy within 11 m, and everyone near him glows green and moves, reacts and reloads a third faster. Take him out first.</li>
+            <li>A grenadier who loses sight of you keeps lobbing grenades at the spot where he last saw you for a few seconds — your cover will not last.</li>
+            <li>Rarely an enemy turns up as a <b>champion</b> — gold crown, spiked shoulders, golden glow: twice the hearts, faster, sharper and more accurate, worth triple score, and it drops loot far more often, several items at once.</li>
+            <li>Harpies drop mines as they go, up to three each. Step on one and it blows up, taking a heart — or set it off from a distance with an arrow; the blast hurts enemies too.</li>
+            <li>Cover wears down: a wall section crumbles after five regular arrow hits, yours or the enemy's, getting darker as it weakens. A grenade, a mine or an explosive arrow takes it out at once.</li>
+            <li>Difficulty sets how fast enemies move, react and reload, how well they aim and how long they keep looking for you. You can change it mid-game from the pause screen.</li>
+            <li>A kill may make a heart appear somewhere on the map, unless there are enough of them already. Wounded enemies run for it too — get there first.</li>
+            <li>Now and then a kill drops loot — walk over it: a few <b>power</b> arrows (+1 damage), <b>explosive</b> arrows (area damage, wreck walls), <b>piercing</b> arrows (fly through walls), <b>blinding</b> arrows (the target sees nothing beyond arm's reach for 8 s, loses you and goes searching) or <b>ice</b> arrows (the target crawls at a third of its speed for 6 s; both wear off the boss twice as fast); rarely a speed boost or a short but much faster <b>rush</b> (5 s); very rarely <b>lightning</b> that strikes a random enemy for 5 hearts, or a golden heart that adds a heart for good. Rarest of all, in a golden ring: a sword (+1 damage to every arrow, for good) and chevrons (walk faster, for good). A pack you pick up goes straight onto the string, and when it runs out the bow takes the previous pack or regular arrows.</li>
+            <li><b>Switching arrows:</b> cycle through regular arrows and the packs you carry at any time — to save the explosive ones for a brute, say. The bow remembers your choice: after a freshly picked pack runs out it returns to what you had selected.</li>
+            <li><b>Barrels:</b> two red barrels stand on every map (four on Huge). Any arrow — yours or an enemy's — or a blast nearby sets one off: a big explosion that takes 3 hearts off enemies and one off you, and flattens the cover around it. A barrel stops arrows and can be crouched behind, at your own risk.</li>
+            <li><b>Special rounds:</b> about one round in three comes with a twist, announced at the start and shown under the HUD. <b>Fog</b> — nobody, you or the enemies, sees past 15 m. <b>Night</b> — it is dark and torches burn here and there: enemies spot you from afar only while you stand in torchlight, otherwise from 11 m at most. <b>Headshots only</b> — body shots do no damage (explosions and lightning still do). <b>Fragile walls</b> — a single arrow breaks a wall section. <b>Double loot</b> — kills drop loot twice as often.</li>
+            <li><b>Cards:</b> in Single player and Co-op every cleared round ends with a choice of three cards — take one, it stays with you until the game is over. Cards come in four rarities: white (common), green, blue and gold (legendary); after a boss round all three are blue or better. Most cards stack: run speed and arrow speed (+1% on a white card up to +10% on a gold one), lower visibility (enemies need longer to notice you and must come closer), a deeper quiver, longer reach for loot, tougher skin, stronger headshots, better luck with cards. White cards are mostly supplies — a bandage or a pack of special arrows. Blue and gold ones include one-of-a-kind cards: <b>Silent Arrows</b> (enemies cannot tell where a shot came from), <b>Second Wind</b> (a heart back every round), <b>Padded Vest</b> (the first hit of a round is absorbed), <b>Ghost Arrows</b> (regular arrows fly through walls), <b>Second Chance</b> (survive one fatal hit), <b>Trophy Hunter</b> (every 5th kill restores a heart), plus a golden heart and strength. Under the cards are two buttons: <b>Reroll</b> swaps the whole offer for a new one — once per game, and the white <b>Loaded Dice</b> card adds another — and <b>Skip</b> turns the offer down for a heart, or for points if your hearts are full. <b>Pacts</b> (red tag) are strong one-of-a-kind cards with a price printed in red: <b>Glass Cannon</b> (+2 damage, −1 max heart), <b>Iron Hide</b> (+2 max hearts, −10% run speed), <b>War Cry</b> (+15% arrow speed, enemies spot you sooner), <b>Marksman's Vow</b> (+2 headshot damage, −1 body damage), <b>Heavy Quiver</b> (+2 arrows per pack, −5% run speed), <b>Wide Hand</b> (four cards to choose from, no more rerolls). The cards you hold are listed under the offer, on the pause screen and next to the final score.</li>
+            <li><b>Active skills:</b> some cards carry a skill you trigger yourself. You hold one skill at a time — a new skill card replaces it, and a skill you have replaced is never offered again. The card of the skill you hold now can come up again as a <b>skill upgrade</b>, up to level III: a longer Shield (3 → 5 → 7 s) and Slow Time, 5 and then 7 arrows in a Volley, a higher Jump, a harder Fist, a bigger Grenade and Frost Nova, shorter recharge for Blink, Thunder and Eagle Eye, a faster Sprint. Green: <b>Sprint</b>, <b>Jump</b> (over low walls). Blue: <b>Shield</b> (3 s, once per round), <b>Fist</b> (punch an enemy within reach for 2 hearts and knock him back), <b>Blink</b> (teleport to a random spot away from enemies), <b>Slow Time</b> (enemies and their arrows crawl for 6 s, once per round), <b>Volley</b> (the next shot is three arrows). Gold: <b>Grenade</b> (once per round), <b>Thunder</b> (lightning into the enemy you look at), <b>Eagle Eye</b> (every enemy's hearts show through walls), <b>Frost Nova</b> (freezes everyone nearby, once per round). The HUD shows your skill and whether it is ready.</li>
+            <li><b>Co-op:</b> up to four players on one map against the same enemies, with a shared score. You cannot hurt each other — an arrow that hits a teammate only flashes and thumps, no heart is lost. Each player has their own hearts, loot and cards; whoever reaches an item first gets it. After a round everyone picks a card — the next round starts when all have chosen, or after 30 s (then the rarest card on offer is taken for you). The room code stays on the HUD, top left, for the whole game, and on the pause screen with a button that copies the invite link — a friend who joins mid-game plays from the next one. A player who runs out of hearts is down until the round is cleared and returns with one heart; the game ends when everyone is down. Every extra player adds one more enemy per round.</li>
+            <li><b>Duel:</b> one on one, no enemies, five hearts each. An arrow in the body takes one heart, a headshot three (power arrows and strength bonuses add to that); the first to run out loses. The same loot enemies would drop appears on the map by itself every few seconds, in a random place — one item at a time, two on the Huge map. Lightning strikes your opponent for one heart. A blinding arrow leaves your opponent in the dark for 8 s — nothing but blackness beyond 5 m — and an ice arrow slows them to a third of their speed for 6 s. Special rounds happen in duels too.</li>
+            <li><b>Playing together:</b> pick Co-op or Duel — that opens a room with a four-character code. Friends open the link or type the code. Everyone can walk around and shoot while waiting; the host shoots START. Players connect to each other directly, with no game server; a strict firewall on either side can prevent the connection.</li>
+            <li>Score: a long shot — kill or headshot — is worth more, up to ×2.5, and a point-blank one less, down to ×0.5 (the boss does not count). Killing an enemy that has not noticed you gives ×1.5. Difficulty multiplies everything: ×0.5 on Easy up to ×2.5 on Insane.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Controls</h3>
+          <ul>
+            <li><b>In the headset:</b> the bow is in your right hand. Bring your left hand to the string, hold the trigger, pull back and release — the harder you draw, the farther the arrow flies. Left stick walks, right stick turns. The grip button on your free hand moves the bow into it. <b>A</b> / <b>X</b> switches to the next kind of arrow, <b>B</b> / <b>Y</b> to the previous one. The trigger of the bow hand uses your active skill (with <b>Fist</b> you can also simply punch an enemy with either hand). Pick a card — or the Reroll and Skip buttons under the cards — by pointing at it and pulling the trigger, or by shooting it.</li>
+            <li><b>On screen:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, mouse to look, hold the mouse button to draw and release to shoot — the arrow leaves along the crosshair line and then drops with distance, <kbd>C</kbd> or <kbd>Space</kbd> to crouch, the mouse wheel or <kbd>Q</kbd> / <kbd>E</kbd> to switch arrows, <kbd>F</kbd> or the right mouse button to use your active skill, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (or a click, or an arrow) to pick a card, <kbd>R</kbd> to reroll the offer and <kbd>X</kbd> to skip it, <kbd>Esc</kbd> to pause (mouse sensitivity is set there). In a room the menu stands in the world: shoot START or press <kbd>Enter</kbd>. A multiplayer game does not stop while you are paused.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer><a href="../">← all games</a> · Best: <b id="best">0</b></footer>
+    </div>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

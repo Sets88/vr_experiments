@@ -1,0 +1,186 @@
+/* Только для «Лучников»; базовые стили — в ../engine/css/base.css */
+
+:root { --accent: #ffe14d; }
+h1 span { text-shadow: 0 0 28px rgba(255, 225, 77, 0.45); }
+
+/* прицел всегда в центре экрана: обзор — захваченной мышью */
+#crosshair { left: 50%; top: 50%; }
+
+/* сила натяжения лука — полоска под прицелом */
+#power {
+  position: fixed;
+  left: 50%;
+  top: calc(50% + 34px);
+  width: 90px;
+  height: 7px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+#power[hidden] { display: none; }
+#power-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #9dffb8, #ffe14d 60%, #ff5a3a);
+}
+
+#result {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 90, 110, 0.5);
+  background: rgba(255, 90, 110, 0.12);
+  text-align: center;
+  font-weight: 700;
+}
+#result[hidden] { display: none; }
+
+/* ---------- идущая игра: код комнаты и набранные карты (пауза, итоги) ---------- */
+
+#run[hidden], #run-room[hidden], #run-cards[hidden] { display: none; }
+#run-room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 225, 77, 0.5);
+  background: rgba(255, 225, 77, 0.08);
+}
+#run-code {
+  font-size: 22px;
+  letter-spacing: 0.3em;
+  color: #ffe14d;
+}
+#run-room .soft { flex: 1; min-width: 12em; font-size: 14px; color: var(--muted); }
+#run-room button {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+#run-room button:hover { filter: brightness(1.2); }
+#run-build {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---------- выбор размера карты и уровня сложности ---------- */
+
+#size-cards, #diff-cards, #mode-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+#mode-cards { grid-template-columns: repeat(3, 1fr); }
+/* у гостя сетевой игры режим, карта и сложность — как у хоста */
+.guest .size-card { pointer-events: none; opacity: 0.7; }
+.size-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.size-card:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.09); }
+.size-card.active { border-color: var(--accent); background: rgba(255, 225, 77, 0.12); }
+.size-card .name { font-weight: 700; font-size: 15px; }
+.size-card .desc { font-size: 12px; line-height: 1.3; color: var(--muted); }
+
+/* ---------- чувствительность мыши ---------- */
+
+h2 .soft { letter-spacing: 0.04em; text-transform: none; font-weight: 400; }
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.slider-row input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.slider-row output {
+  min-width: 3em;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- комната сетевой игры ---------- */
+
+#room-status {
+  margin: 12px 0 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.room-row {
+  display: flex;
+  gap: 8px;
+}
+.room-row[hidden] { display: none; }
+.room-row input {
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+#room-link { flex: 1; color: var(--muted); }
+#room-code {
+  width: 7.5em;
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+.room-row button {
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.room-row button:hover { filter: brightness(1.2); }
+
+@media (max-width: 760px) {
+  #size-cards, #diff-cards { grid-template-columns: repeat(2, 1fr); }
+  #mode-cards { grid-template-columns: 1fr; }
+  .room-row { flex-wrap: wrap; }
+}

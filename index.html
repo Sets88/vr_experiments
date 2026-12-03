@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>VR experiments</title>
+  <meta name="theme-color" content="#0a0f1e">
+  <link rel="stylesheet" href="./engine/css/base.css">
+  <style>
+    html, body { overflow: auto; }
+    main { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .games { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px; }
+    .game {
+      display: block; padding: 18px 20px; border-radius: 16px; border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.05); color: inherit; text-decoration: none;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .game:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.1); }
+    .game b { display: block; font-size: 22px; margin-bottom: 6px; }
+    .game span { color: var(--muted); font-size: 14px; line-height: 1.4; }
+    @media (max-width: 760px) { .games { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="panel">
+      <header>
+        <h1>VR <span>EXPERIMENTS</span></h1>
+        <p class="tagline">WebXR games for a headset or a screen</p>
+      </header>
+      <div class="games">
+        <a class="game" href="./shoot/">
+          <b>Shoot</b>
+          <span>A shooting gallery: gun down the shapes flying at you and dodge the walls.</span>
+        </a>
+        <a class="game" href="./archers/">
+          <b>Archers</b>
+          <span>A random walled map, NPC archers that hunt you, and a bow you actually draw.</span>
+        </a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

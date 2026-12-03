@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>VR Shoot — a WebXR shooting gallery</title>
+  <meta name="description" content="An experimental WebXR shooting gallery: gun down the shapes flying at you and dodge the walls.">
+  <meta name="theme-color" content="#0a0f1e">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../engine/css/base.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "../engine/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="crosshair" hidden></div>
+
+  <div id="touch-controls" hidden>
+    <button type="button" data-key="KeyA" aria-label="Step left">←</button>
+    <button type="button" data-key="KeyS" aria-label="Crouch">↓</button>
+    <button type="button" data-key="KeyD" aria-label="Step right">→</button>
+  </div>
+
+  <main id="overlay">
+    <div class="panel">
+      <header>
+        <h1>VR <span>SHOOT</span></h1>
+        <p class="tagline">Shoot the flying shapes, dodge the walls</p>
+      </header>
+
+      <section>
+        <h2>Setting</h2>
+        <div id="env-cards"></div>
+      </section>
+
+      <section class="actions">
+        <button type="button" id="btn-vr" class="primary" disabled>Enter VR</button>
+        <button type="button" id="btn-desktop">Play on screen</button>
+      </section>
+      <p id="xr-note" role="status">Checking WebXR support…</p>
+
+      <section class="rules">
+        <div>
+          <h3>Rules</h3>
+          <ul>
+            <li>Shapes fly at you — shoot them. The farther the hit and the longer the streak, the more points.</li>
+            <li>Red walls cannot be shot down: step aside or crouch, as the arrow shows.</li>
+            <li>Three lives. A missed shape or a wall hit costs one. A heart gives one back.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Controls</h3>
+          <ul>
+            <li><b>In the headset:</b> trigger to shoot, dodge with your body. The trigger on your other hand moves the gun into it.</li>
+            <li><b>On screen:</b> mouse to aim and shoot, <kbd>A</kbd>/<kbd>D</kbd> to step aside, <kbd>S</kbd> or <kbd>Space</kbd> to crouch, <kbd>Esc</kbd> to pause.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer><a href="../">← all games</a> · Best: <b id="best">0</b></footer>
+    </div>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
