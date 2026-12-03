@@ -4,6 +4,8 @@ A playground for experiments with [WebXR](https://developer.mozilla.org/en-US/do
 
 Everything is plain ES modules on top of [three.js](https://threejs.org/). There is no build step, no bundler, no `package.json` and no CDN — the repository is a static site that works as it is.
 
+**Play online:** [Archers on GitHub Pages](https://sets88.github.io/vr_experiments/archers/)
+
 ## Games
 
 | Game | Directory | What it is |
