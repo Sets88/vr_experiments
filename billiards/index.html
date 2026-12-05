@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>VR Billiards — WebXR pool</title>
+  <meta name="description" content="An experimental WebXR pool game: a cue in one hand, a bridge with the other, real ball physics, 8-ball, 9-ball and free play against an opponent of four skill levels.">
+  <meta name="theme-color" content="#0a0f1e">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../engine/css/base.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "../engine/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="hud" hidden></div>
+  <div id="power" hidden><div id="power-bar"></div></div>
+  <div id="spin" hidden title="Where the cue tip hits the cue ball"><div id="spin-dot"></div></div>
+
+  <main id="overlay">
+    <div class="panel">
+      <header>
+        <h1>VR <span>BILLIARDS</span></h1>
+        <p class="tagline">A cue in one hand, a bridge with the other</p>
+      </header>
+
+      <a class="star-cta" href="https://github.com/Sets88/vr_experiments" target="_blank" rel="noopener">
+        <span class="star-cta-icon" aria-hidden="true">★</span>
+        <span class="star-cta-text">
+          <b>Enjoying the games? Star the project on GitHub!</b>
+          <small>It’s free and open source — a star takes a second and helps others find it.</small>
+        </span>
+        <span class="star-cta-btn">★ Star on GitHub</span>
+      </a>
+
+      <section>
+        <h2>Game</h2>
+        <div id="mode-cards" class="cards three"></div>
+      </section>
+
+      <section>
+        <h2>Opponent</h2>
+        <div id="level-cards" class="cards four"></div>
+      </section>
+
+      <section>
+        <h2>Place</h2>
+        <div id="env-cards" class="cards three"></div>
+      </section>
+
+      <section>
+        <h2>Cue <span class="soft">· in the headset</span></h2>
+        <div class="cue-row">
+          <div id="hand-cards" class="cards two"></div>
+          <div id="guide-cards" class="cards two"></div>
+          <label class="slider-row">
+            <span>Cue tilt in the fist</span>
+            <input id="tilt" type="range" min="-40" max="60" step="5" value="0" aria-label="Cue tilt in the fist">
+            <output id="tilt-value" for="tilt">0°</output>
+          </label>
+        </div>
+      </section>
+
+      <section class="actions">
+        <button type="button" id="btn-vr" class="primary" disabled>Enter VR</button>
+        <button type="button" id="btn-desktop">Play on screen</button>
+      </section>
+      <p id="xr-note" role="status">Checking WebXR support…</p>
+
+      <section class="rules">
+        <div>
+          <h3>Rules</h3>
+          <ul>
+            <li><b>Turns:</b> pot a ball that counts and you shoot again; miss and the opponent comes to the table. It goes on until the game is won.</li>
+            <li><b>Foul:</b> the cue ball is potted, hits nothing, or hits the wrong ball first. The opponent then gets the cue ball in hand and may put it anywhere.</li>
+            <li><b>8-Ball:</b> the first clean pot after the break decides who plays solids (1–7) and who plays stripes (9–15). Clear your group, then pot the black 8. The 8 potted early or with a foul loses the game.</li>
+            <li><b>9-Ball:</b> the cue ball must first touch the lowest ball on the table; any ball potted that way keeps you shooting. Whoever pots the 9 wins.</li>
+            <li><b>Free play:</b> every potted ball is a point, first to 8 wins. Balls potted on a foul go to the opponent.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Controls</h3>
+          <ul>
+            <li><b>In the headset:</b> the cue is in your hand and strikes for real — the speed of the stroke is the power, and where the tip meets the cue ball is the spin. Put your free hand on the table (or hold its trigger) and the cue rests on it like on a bridge. Hold the free hand’s grip and it stays pinned to that spot while the world follows your real hand — carry the controller to a real desk or chair back, rest it there and let go: the support is now where the bridge was. The cue-hand trigger locks the aim line, so only the stroke is left. With ball in hand, grab the cue ball with a trigger. The free hand’s stick walks, the cue hand’s stick turns, <kbd>A</kbd>/<kbd>B</kbd>/<kbd>X</kbd>/<kbd>Y</kbd> open the menu.</li>
+            <li><b>On screen:</b> aim with the mouse, hold the button, pull back and release — the further the pull, the harder the shot. <kbd>Q</kbd>/<kbd>E</kbd> or the wheel fine-tune the aim, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> set the spin (<kbd>X</kbd> resets it), <kbd>C</kbd> switches to the top view. With ball in hand, drag the cue ball. <kbd>Esc</kbd> pauses.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer><a href="../">← all games</a></footer>
+    </div>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

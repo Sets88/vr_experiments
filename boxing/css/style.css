@@ -1,0 +1,110 @@
+/* Только для бокса; базовые стили — в ../engine/css/base.css */
+
+:root { --accent: #ff5a4a; }
+h1 span { text-shadow: 0 0 28px rgba(255, 90, 74, 0.5); }
+h2 { margin: 18px 0 8px; }
+
+#scene.aim { cursor: crosshair; }
+
+/* ---------- подсказка управления при игре на экране ---------- */
+
+#hud {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(9, 13, 26, 0.6);
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 6;
+}
+#hud[hidden] { display: none; }
+
+/* ---------- боксёры (профили) ---------- */
+
+.profiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.profiles button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.profiles button:hover { background: rgba(255, 255, 255, 0.09); }
+.profiles button.on { border-color: var(--accent); background: rgba(255, 255, 255, 0.11); }
+.profiles b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profiles span { font-size: 12px; color: var(--muted); }
+
+.profile-new { display: flex; gap: 8px; margin: 8px 0; }
+.profile-new input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.profile-new input:focus { outline: none; border-color: var(--accent); }
+
+/* ---------- сводка карьеры ---------- */
+
+.career { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.career div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.career span { font-size: 12px; color: var(--muted); }
+.career b { font-size: 17px; }
+.career div:first-child b { color: #ffe14d; }
+
+/* ---------- настройки ---------- */
+
+.options { display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; }
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.check-row input { width: 16px; height: 16px; accent-color: var(--accent); }
+button.quiet {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+button.quiet:hover:not(:disabled) { color: var(--ink); }
+button.quiet.strong { color: var(--ink); font-weight: 700; }
+button.quiet:disabled { opacity: 0.45; cursor: default; }
+.danger { display: flex; gap: 8px; flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  .career, .profiles { grid-template-columns: repeat(2, 1fr); }
+  .profile-new { flex-wrap: wrap; }
+}

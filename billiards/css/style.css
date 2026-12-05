@@ -1,0 +1,151 @@
+/* Только для бильярда; базовые стили — в ../engine/css/base.css */
+
+:root { --accent: #3ddc84; }
+h1 span { text-shadow: 0 0 28px rgba(61, 220, 132, 0.5); }
+
+/* на стартовом экране много настроек — заголовки секций поплотнее */
+h2 { margin: 16px 0 8px; }
+h2 .soft { letter-spacing: 0.04em; text-transform: none; font-weight: 400; }
+
+/* целиться удобнее с видимым курсором */
+#scene.playing { cursor: crosshair; }
+
+/* ---------- строка состояния при игре на экране ---------- */
+
+#hud {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  max-width: calc(100% - 24px);
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(9, 13, 26, 0.6);
+  font-size: 15px;
+  pointer-events: none;
+  z-index: 6;
+}
+#hud[hidden], #hud:empty { display: none; }
+#hud span { color: var(--muted); }
+#hud span.win { color: #7dffb0; }
+#hud span.lose { color: #ff8a8a; }
+#hud span.go { color: #ffe14d; }
+
+/* ---------- сила удара и точка удара по битку ---------- */
+
+#power {
+  position: fixed;
+  left: 50%;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(360px, 60vw);
+  height: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(9, 13, 26, 0.6);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 6;
+}
+#power-bar {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #3ddc84, #ffe14d 60%, #ff5a3c);
+}
+#spin {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 35% 30%, #ffffff, #d9d6cc 70%, #b3b0a6);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 6;
+}
+/* точка двигается на долю своей ширины: смещение в радиусах битка × 100% */
+#spin-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+#spin-dot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: #2f6fd0;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+#power[hidden], #spin[hidden] { display: none; }
+
+/* ---------- карточки выбора ---------- */
+
+.cards { display: grid; gap: 8px; }
+.cards.two { grid-template-columns: repeat(2, 1fr); }
+.cards.three { grid-template-columns: repeat(3, 1fr); }
+.cards.four { grid-template-columns: repeat(4, 1fr); }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.card:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.09); }
+.card.active { border-color: var(--accent); background: rgba(61, 220, 132, 0.13); }
+.card .thumb {
+  display: block;
+  height: 54px;
+  border-radius: 8px;
+  margin-bottom: 3px;
+}
+.card .name { font-weight: 700; font-size: 15px; }
+.card .desc { font-size: 12px; line-height: 1.3; color: var(--muted); }
+
+/* ---------- рука с кием и линия прицела ---------- */
+
+.cue-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 18px;
+  align-items: center;
+}
+
+.slider-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.slider-row input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.slider-row output { min-width: 3em; text-align: right; color: var(--ink); font-weight: 700; }
+
+@media (max-width: 760px) {
+  .cards.three, .cards.four { grid-template-columns: repeat(2, 1fr); }
+  .cue-row { grid-template-columns: 1fr; }
+  .card .thumb { height: 44px; }
+}

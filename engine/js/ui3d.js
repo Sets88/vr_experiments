@@ -3,13 +3,19 @@ import * as THREE from 'three';
 export const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 // Плоскость w × h метров с canvas-текстурой pw × ph пикселей — основа любых табло и кнопок.
-export function panel(w, h, pw, ph, { onTop = false } = {}) {
+// mips: false — для табло, которое перерисовывается посреди игры: без мип-уровней текстура
+// грузится в видеокарту заметно быстрее (годится, пока табло видно примерно в свой размер).
+export function panel(w, h, pw, ph, { onTop = false, mips = true } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = pw;
   canvas.height = ph;
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  if (mips) tex.anisotropy = 4;
+  else {
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+  }
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
     new THREE.MeshBasicMaterial({

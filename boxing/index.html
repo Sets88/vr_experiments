@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>VR Boxing — a WebXR boxing career</title>
+  <meta name="description" content="An experimental WebXR boxing game: a career from free backyard bouts to the world title. Punch by really swinging, guard your head and body, buy and repair your gear.">
+  <meta name="theme-color" content="#0a0f1e">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../engine/css/base.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "../engine/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="hud" hidden></div>
+
+  <main id="overlay">
+    <div class="panel">
+      <header>
+        <h1>VR <span>BOXING</span></h1>
+        <p class="tagline">A boxer’s career, from a free backyard bout to the world title</p>
+      </header>
+
+      <a class="star-cta" href="https://github.com/Sets88/vr_experiments" target="_blank" rel="noopener">
+        <span class="star-cta-icon" aria-hidden="true">★</span>
+        <span class="star-cta-text">
+          <b>Enjoying the games? Star the project on GitHub!</b>
+          <small>It’s free and open source — a star takes a second and helps others find it.</small>
+        </span>
+        <span class="star-cta-btn">★ Star on GitHub</span>
+      </a>
+
+      <section>
+        <h2>Boxer</h2>
+        <div id="profiles" class="profiles"></div>
+        <div class="profile-new">
+          <input id="profile-name" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Name of the new boxer">
+          <button type="button" id="btn-name" class="quiet">Another name</button>
+          <button type="button" id="btn-create" class="quiet strong">New boxer</button>
+        </div>
+        <div id="career" class="career"></div>
+      </section>
+
+      <section>
+        <h2>Options</h2>
+        <div class="options">
+          <label class="check-row">
+            <input id="fps-toggle" type="checkbox">
+            <span>Show the frame rate, frame time and skipped frames above the ring</span>
+          </label>
+          <div class="danger">
+            <button type="button" id="btn-reset" class="quiet">Start the career over</button>
+            <button type="button" id="btn-delete" class="quiet">Delete this boxer</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="actions">
+        <button type="button" id="btn-vr" class="primary" disabled>Enter VR</button>
+        <button type="button" id="btn-desktop">Play on screen</button>
+      </section>
+      <p id="xr-note" role="status">Checking WebXR support…</p>
+
+      <section class="rules">
+        <div>
+          <h3>Career</h3>
+          <ul>
+            <li><b>Boxers:</b> every boxer above has a career of his own, saved in this browser after every bout and every purchase. Pick one, add a new one or delete one.</li>
+            <li><b>Tournaments:</b> the first ones are free and pay a little. The rest have an entry fee; every bout you win pays a purse, and winning the whole tournament returns the fee with something on top. Lose a bout and you are out — the fee is gone.</li>
+            <li><b>Gear:</b> gloves, wraps, shirt, trunks, mouthguard, boots, a towel and nutrition each improve one thing a little. Without them the dearer tournaments are very hard to win.</li>
+            <li><b>Wear:</b> every bout wears the gear, a lost one much more. A worn-out item stops helping — repair it or buy a better one.</li>
+            <li><b>The bag:</b> what you bought stays yours. Only what you wear wears out, so go to a cheap tournament in cheap gear and save the good set — the shop changes the whole kit with one button.</li>
+            <li><b>Opponents:</b> a new one every bout. The dearer the tournament, the faster, stronger and tougher they are, but each has a weak side — it is on his card.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>The fight</h3>
+          <ul>
+            <li><b>In the headset:</b> the gloves are on your hands — punch for real: the faster the fist and the longer its run-up, the harder the hit, and a tap or a shake of the controller is only a touch. Punches into his gloves and arms do no damage and only tire him, so go where the guard is not. Keep your gloves between his punches and your head or body, or move your head out of the way. Fast swings cost stamina; run out of it and your gloves turn heavy — they crawl after your hands and hardly hurt until you get your breath back. The left stick walks, the right one turns, <kbd>A</kbd>/<kbd>B</kbd>/<kbd>X</kbd>/<kbd>Y</kbd> pause, the trigger presses the buttons on the big screen.</li>
+            <li><b>On screen:</b> the left and right mouse buttons punch where you aim. <kbd>W</kbd> guards the head, <kbd>S</kbd> the body, <kbd>A</kbd>/<kbd>D</kbd> slip to the side, <kbd>Esc</kbd> pauses.</li>
+            <li><b>Knocked down?</b> Raise both gloves (on screen — hold <kbd>W</kbd>) before the count of ten. The third knockdown ends the bout.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer><a href="../">← all games</a></footer>
+    </div>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

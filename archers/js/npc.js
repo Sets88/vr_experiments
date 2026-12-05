@@ -247,7 +247,8 @@ export class Npc {
     this.floorY = 0;         // куда падает убитый летун
     this.level = this.fly ? 2 : 1;
     this.minTop = this.fly ? CFG.flyOver : 0;
-    this.maxHp = spec.hp * (C ? C.hp : 1);
+    // в кооперативе здоровья больше — кратно числу игроков (game.hpMul)
+    this.maxHp = Math.max(1, Math.round(spec.hp * (C ? C.hp : 1) * game.hpMul));
     this.hp = this.maxHp;
 
     // размеры для попаданий и зрения — по росту
@@ -725,8 +726,9 @@ export class Npc {
     this.floorY = this.fly ? this.world.topNear(this.x, this.z, 0.15, CFG.flyOver) : 0;
   }
 
+  // n — в базовых сердечках: с ростом здоровья в кооперативе (game.hpMul) лечение растёт так же
   heal(n = 1) {
-    this.hp = Math.min(this.maxHp, this.hp + n);
+    this.hp = Math.min(this.maxHp, this.hp + Math.max(1, Math.round(n * this.game.hpMul)));
     this._drawHp();
   }
 

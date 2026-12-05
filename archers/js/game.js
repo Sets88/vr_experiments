@@ -332,6 +332,9 @@ export class Game {
     this.others = [];
     this.slot = 0;             // мой номер среди игроков и сколько нас — чтобы встать в ряд, а не в одну точку
     this.team = 1;
+    // во сколько раз у врагов больше здоровья: в кооперативе — по числу игроков (CFG.coopHpPerPlayer).
+    // Считает хост в начале раунда и сообщает гостям ('round'); до конца раунда не меняется.
+    this.hpMul = 1;
     this.down = false;         // я выбыл; в кооперативе — до следующего раунда
     this.spawnAt = null;       // моё место в этом раунде: туда встаёт тот, кто вошёл в игру посреди него
     this.uid = 0;              // номера добычи, сердечек, мин и гранат — их раздаёт хост
@@ -502,6 +505,7 @@ export class Game {
   demo() {
     this._reset();
     this._map(this.freshSeed());
+    this.hpMul = 1;
     this._spawnNpcs(['archer', 'archer', 'tough', 'grenadier', 'archer', 'tough'].slice(0, Math.min(this.maxNpc, 6)), null);
     this.mode = 'demo';
   }
@@ -568,6 +572,7 @@ export class Game {
     // кто где появляется: в дуэли — на противоположных краях (каждую игру меняясь местами), иначе все рядом
     const ids = this.net ? [this.net.id, ...this.others.map((o) => o.id)] : [''];
     const swap = duel && (this.wins + this.losses) % 2 === 1;
+    this.hpMul = this.rule === 'coop' ? 1 + (ids.length - 1) * CFG.coopHpPerPlayer : 1;
     const spawns = {};
     ids.forEach((id, i) => {
       const s = duel ? (i === (swap ? 1 : 0) ? this.world.spawn : this.world.spawn2) : this._spot(this.world.spawn, i, ids.length);
@@ -575,7 +580,7 @@ export class Game {
     });
     this._cast('round', {
       level: this.level, seed, mod, rule: this.rule, fresh, spawns, score: this.score,
-      size: this.world.size, diff: this.diff.id,
+      size: this.world.size, diff: this.diff.id, hp: this.hpMul,
     });
     const s = this._begin(spawns[ids[0]]);
 

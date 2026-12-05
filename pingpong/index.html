@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>VR Ping-Pong — WebXR table tennis</title>
+  <meta name="description" content="An experimental WebXR table tennis game: a racket in one hand, the ball in the other, real ball physics and an opponent of five skill levels.">
+  <meta name="theme-color" content="#0a0f1e">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../engine/css/base.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "../engine/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="hud" hidden></div>
+
+  <main id="overlay">
+    <div class="panel">
+      <header>
+        <h1>VR <span>PING-PONG</span></h1>
+        <p class="tagline">A racket in one hand, the ball in the other</p>
+      </header>
+
+      <a class="star-cta" href="https://github.com/Sets88/vr_experiments" target="_blank" rel="noopener">
+        <span class="star-cta-icon" aria-hidden="true">★</span>
+        <span class="star-cta-text">
+          <b>Enjoying the games? Star the project on GitHub!</b>
+          <small>It’s free and open source — a star takes a second and helps others find it.</small>
+        </span>
+        <span class="star-cta-btn">★ Star on GitHub</span>
+      </a>
+
+      <section>
+        <h2>Mode</h2>
+        <div id="mode-cards" class="cards four"></div>
+      </section>
+
+      <section>
+        <h2>Opponent</h2>
+        <div id="level-cards" class="cards five"></div>
+      </section>
+
+      <section>
+        <h2>Place</h2>
+        <div id="env-cards" class="cards four"></div>
+      </section>
+
+      <section>
+        <h2>Racket <span class="soft">· in the headset</span></h2>
+        <div class="racket-row">
+          <div id="hand-cards" class="cards two"></div>
+          <label class="slider-row">
+            <span>Forward tilt</span>
+            <input id="tilt" type="range" min="-20" max="80" step="5" value="40" aria-label="Racket forward tilt">
+            <output id="tilt-value" for="tilt">40°</output>
+          </label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Performance</h2>
+        <label class="check-row">
+          <input id="fps-toggle" type="checkbox">
+          <span>Show the frame rate, frame time and skipped frames under the scoreboard</span>
+        </label>
+      </section>
+
+      <section class="actions">
+        <button type="button" id="btn-vr" class="primary" disabled>Enter VR</button>
+        <button type="button" id="btn-desktop">Play on screen</button>
+      </section>
+      <p id="xr-note" role="status">Checking WebXR support…</p>
+
+      <section class="rules">
+        <div>
+          <h3>Rules</h3>
+          <ul>
+            <li><b>Serve:</b> toss the ball and hit it so that it bounces once on your half, clears the net and lands on the other half. A serve that clips the net and still lands is a let and is replayed.</li>
+            <li><b>Rally:</b> let the ball bounce once on your half, then send it over the net onto the opponent’s half. Net, out, a second bounce or a volley over the table loses the point.</li>
+            <li><b>Free serve:</b> you serve every ball and the opponent returns it — no score, only the length of the rally.</li>
+            <li><b>Match:</b> games to 11 with a two-point lead, two serves each, one each from 10:10.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Controls</h3>
+          <ul>
+            <li><b>In the headset:</b> the racket is in your hand and hits the ball for real — its speed and angle set the pace and the spin. The trigger tosses the ball from your other hand; move the hand up for a higher toss. The grip button takes the racket into that hand, <kbd>A</kbd>/<kbd>B</kbd>/<kbd>X</kbd>/<kbd>Y</kbd> open the menu, the stick of the ball hand walks.</li>
+            <li><b>On screen:</b> the racket follows the mouse, the ring shows where the ball will come. Click (or <kbd>Space</kbd>) to toss the ball for a serve. The mouse movement at the moment of contact shapes the shot: faster is harder and deeper, left or right aims, up adds topspin, down adds backspin. <kbd>Esc</kbd> pauses.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer><a href="../">← all games</a></footer>
+    </div>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

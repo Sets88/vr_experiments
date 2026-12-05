@@ -1,0 +1,71 @@
+/* Только для «Бункера»; базовые стили — в ../engine/css/base.css */
+
+:root { --accent: #ffb347; }
+h1 span { text-shadow: 0 0 28px rgba(255, 179, 71, 0.45); }
+
+/* прицел всегда в центре экрана: обзор — захваченной мышью */
+#crosshair { left: 50%; top: 50%; }
+#crosshair::before { width: 22px; height: 22px; border-width: 1.5px; }
+
+/* карта этажа в углу (игра на экране) */
+#minimap {
+  position: fixed;
+  right: 14px;
+  top: 14px;
+  width: 220px;
+  height: 220px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 179, 71, 0.45);
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.85;
+}
+#minimap[hidden] { display: none; }
+#minimap canvas { width: 100%; height: 100%; display: block; }
+
+#result {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 90, 74, 0.5);
+  background: rgba(255, 90, 74, 0.12);
+  text-align: center;
+  font-weight: 700;
+}
+#result[hidden] { display: none; }
+
+#diff-cards, #hand-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+#hand-cards { grid-template-columns: repeat(2, 1fr); }
+.opt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.opt-card:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.09); }
+.opt-card.active { border-color: var(--accent); background: rgba(255, 179, 71, 0.12); }
+.opt-card .name { font-weight: 700; font-size: 15px; }
+.opt-card .desc { font-size: 12px; line-height: 1.3; color: var(--muted); }
+
+h2 .soft { letter-spacing: 0.04em; text-transform: none; font-weight: 400; }
+.slider-row { display: flex; align-items: center; gap: 14px; }
+.slider-row input { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
+.slider-row output { min-width: 3em; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  #diff-cards { grid-template-columns: repeat(2, 1fr); }
+  #minimap { width: 140px; height: 140px; }
+}

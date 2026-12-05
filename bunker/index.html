@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>VR Bunker — a WebXR shooter with hands-on reloading</title>
+  <meta name="description" content="An experimental WebXR shooter: procedural floors of corridors and rooms, locked doors and keys, crowds of guards, and guns you reload with your own hands.">
+  <meta name="theme-color" content="#0a0f1e">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../engine/css/base.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "../engine/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="crosshair" hidden></div>
+  <div id="minimap" hidden></div>
+
+  <main id="overlay">
+    <div class="panel">
+      <header>
+        <h1>VR <span>BUNKER</span></h1>
+        <p class="tagline">Fight your way down, floor by floor</p>
+      </header>
+
+      <a class="star-cta" href="https://github.com/Sets88/vr_experiments" target="_blank" rel="noopener">
+        <span class="star-cta-icon" aria-hidden="true">★</span>
+        <span class="star-cta-text">
+          <b>Enjoying the games? Star the project on GitHub!</b>
+          <small>It’s free and open source — a star takes a second and helps others find it.</small>
+        </span>
+        <span class="star-cta-btn">★ Star on GitHub</span>
+      </a>
+
+      <p id="result" role="status" hidden></p>
+
+      <section>
+        <h2>Difficulty</h2>
+        <div id="diff-cards"></div>
+      </section>
+
+      <section>
+        <h2>Weapon hand <span class="soft">· in the headset</span></h2>
+        <div id="hand-cards"></div>
+      </section>
+
+      <section>
+        <h2>Mouse sensitivity <span class="soft">· playing on screen</span></h2>
+        <div class="slider-row">
+          <input id="sens" type="range" step="0.1" value="1" aria-label="Mouse sensitivity">
+          <output id="sens-value" for="sens">×1.0</output>
+        </div>
+      </section>
+
+      <section class="actions">
+        <button type="button" id="btn-vr" class="primary" disabled>Enter VR</button>
+        <button type="button" id="btn-desktop">Play on screen</button>
+      </section>
+      <p id="xr-note" role="status">Checking WebXR support…</p>
+
+      <section class="rules">
+        <div>
+          <h3>Rules</h3>
+          <ul>
+            <li>Every floor is new: corridors and small rooms behind doors. Reach the green <b>EXIT</b> door and step into the lift — it takes you one floor down, where the guards are tougher, faster and quicker to shoot, and there are more of them.</li>
+            <li>Some doors are locked and marked red, blue or yellow. The red key is always somewhere you can reach from the start, the blue one is behind the red door, the yellow one behind the blue door. The keys you hold are on the HUD.</li>
+            <li>The floors are crowded: guards with pistols, riflemen, shotgunners, machine gunners, grenadiers, snipers, brutes, dogs, and deeper down plasma troopers and rocketeers. They stand still until they see you or hear a shot, then they come for you — through doors as well.</li>
+            <li>Their bullets fly slowly enough to step away from. A sniper shows a red beam first: when it freezes and flares, move off the line. A grenade blinks faster and faster before it goes off.</li>
+            <li>You start with a knife and a pistol with one spare magazine. The pistol stays with you and takes the pistol rounds you find. Every other weapon is disposable: it comes with one or a few magazines, and once the last round is gone it is dropped. Picking up a weapon you already carry adds its rounds.</li>
+            <li>Weapons: pistol, rifle, shotgun, machine gun, grenade launcher, plasma rifle, railgun. A knife in the back of a guard who has not noticed you does four times the damage.</li>
+            <li><b>Reloading:</b> a shot needs a round in the chamber. After the last round of a magazine the chamber is empty: take the magazine out, put a new one in, and rack the weapon. The weapon shows what it is waiting for — an empty magazine glows red, a green ghost magazine slides into the place where the new one goes, and the charging handle glows red when it has to be pulled.</li>
+            <li><b>Two-handed weapons</b> — rifle, shotgun, machine gun, grenade launcher, plasma rifle, railgun — are wild in one hand: the barrel wanders, and every shot throws the muzzle far up, where it stays for a couple of seconds — a burst goes into the ceiling. Hold the fore-end with your other hand and they aim along the line of both hands and stay on target.</li>
+            <li>Rooms hold health (+5, +10, +50, full), armor (it takes most of the damage while it lasts), pistol rounds and weapons. Health and armor stay on the floor if you do not need them. Red barrels explode.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Controls</h3>
+          <ul>
+            <li><b>In the headset:</b> left stick walks, right stick turns. The trigger of the weapon hand fires; its grip button drops the magazine; <b>A</b> / <b>B</b> switch weapons. The other hand does the rest with its trigger or grip button: pull the magazine out of the weapon, reach over your shoulder and grab a new one (a trail of green lights runs from your hand to the place, and the controller ticks when the hand is there), bring it to the green ghost and it snaps in; grab the red charging handle and pull it back; hold the fore-end of a two-handed weapon. <b>X</b> / <b>Y</b> on that hand shows the map. The knife cuts when you swing or stab with it. Walk over things to pick them up, or touch them.</li>
+            <li><b>On screen:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, mouse to look and shoot, <kbd>R</kbd> to reload, the mouse wheel, <kbd>Q</kbd> / <kbd>E</kbd> or <kbd>1</kbd>–<kbd>8</kbd> to switch weapons, <kbd>C</kbd> to crouch, <kbd>Shift</kbd> to walk slowly, <kbd>M</kbd> to hide the map, <kbd>Esc</kbd> to pause.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer><a href="../">← all games</a> · Best floor: <b id="best">0</b></footer>
+    </div>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -18,6 +18,7 @@
     .game:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.1); }
     .game b { display: block; font-size: 22px; margin-bottom: 6px; }
     .game span { color: var(--muted); font-size: 14px; line-height: 1.4; }
+    .game:last-child:nth-child(odd) { grid-column: 1 / -1; }
     @media (max-width: 760px) { .games { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -28,6 +29,15 @@
         <h1>VR <span>EXPERIMENTS</span></h1>
         <p class="tagline">WebXR games for a headset or a screen</p>
       </header>
+
+      <a class="star-cta" href="https://github.com/Sets88/vr_experiments" target="_blank" rel="noopener">
+        <span class="star-cta-icon" aria-hidden="true">★</span>
+        <span class="star-cta-text">
+          <b>Enjoying the games? Star the project on GitHub!</b>
+          <small>It’s free and open source — a star takes a second and helps others find it.</small>
+        </span>
+        <span class="star-cta-btn">★ Star on GitHub</span>
+      </a>
       <div class="games">
         <a class="game" href="./shoot/">
           <b>Shoot</b>
@@ -36,6 +46,22 @@
         <a class="game" href="./archers/">
           <b>Archers</b>
           <span>A random walled map, NPC archers that hunt you, and a bow you actually draw.</span>
+        </a>
+        <a class="game" href="./pingpong/">
+          <b>Ping-Pong</b>
+          <span>Table tennis with real ball physics: a racket in one hand, the ball in the other, and an opponent from beginner to pro.</span>
+        </a>
+        <a class="game" href="./billiards/">
+          <b>Billiards</b>
+          <span>Pool with a cue you really stroke and a bridge hand on the table: 8-ball, 9-ball or free play against an opponent who takes his turns.</span>
+        </a>
+        <a class="game" href="./boxing/">
+          <b>Boxing</b>
+          <span>A boxer's career: punch for real, guard your head and body, win purses, buy and repair your gear and climb from a free backyard bout to the world title.</span>
+        </a>
+        <a class="game" href="./bunker/">
+          <b>Bunker</b>
+          <span>A shooter through generated floors of corridors and rooms: keys and locked doors, crowds of guards, and guns you reload with your own hands.</span>
         </a>
       </div>
     </div>

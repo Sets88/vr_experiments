@@ -33,6 +33,7 @@ export const handlers = {
     g.level = d.level;
     if (d.fresh) g._fresh();
     g.score = d.score;
+    g.hpMul = Math.min(Math.max(Number(d.hp) || 1, 1), 1 + (CFG.maxPlayers - 1) * Math.max(CFG.coopHpPerPlayer, 0));
     g._reset();
     g._map(d.seed, CFG.mods.some((m) => m.id === d.mod) ? d.mod : null);
     const s = g.world.spawn;
