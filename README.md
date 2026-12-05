@@ -4,6 +4,8 @@
 
 A playground for experiments with [WebXR](https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API): small VR games that run straight in the browser, in a headset or on a regular screen.
 
+To play in VR, open the page in a browser that supports WebXR — see [In a headset](#in-a-headset). On a Steam Frame with the latest stable OS, for example, that means installing Chromium.
+
 Everything is plain ES modules on top of [three.js](https://threejs.org/). There is no build step, no bundler, no `package.json` and no CDN — the repository is a static site that works as it is.
 
 ## Games
@@ -103,7 +105,9 @@ The games reference the shared engine by relative paths (`../engine/...`), so se
 
 ### In a headset
 
-Open the page in the headset's browser and press **Enter VR**. The page has to reach the headset over HTTPS — host it on any static hosting with HTTPS, or, for a headset connected over USB with `adb`, forward the port so that `localhost` works inside the headset:
+The page has to be opened in a browser that supports WebXR; in any other browser the **Enter VR** button is unavailable and only **Play on screen** works. Not every headset ships with such a browser. On a Steam Frame with the latest stable version of the OS, for example, install Chromium — it supports WebXR.
+
+Open the page in that browser and press **Enter VR**. The page has to reach the headset over HTTPS — host it on any static hosting with HTTPS, or, for a headset connected over USB with `adb`, forward the port so that `localhost` works inside the headset:
 
 ```sh
 adb reverse tcp:8000 tcp:8000
