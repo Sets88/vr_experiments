@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>VR Delve — dig, craft and survive in an endless WebXR world</title>
+  <meta name="description" content="An experimental WebXR survival game: an endless procedural world of biomes, caves and ores. Dig with your own hands, smelt, craft eighteen tiers of tools and armor, and fight what comes out of the dark.">
+  <meta name="theme-color" content="#0a0f1e">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../engine/css/base.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "../engine/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="crosshair" hidden></div>
+
+  <main id="overlay">
+    <div class="panel">
+      <header>
+        <h1>VR <span>DELVE</span></h1>
+        <p class="tagline">Dig down, craft up, keep the dark away</p>
+      </header>
+
+      <a class="star-cta" href="https://github.com/Sets88/vr_experiments" target="_blank" rel="noopener">
+        <span class="star-cta-icon" aria-hidden="true">★</span>
+        <span class="star-cta-text">
+          <b>Enjoying the games? Star the project on GitHub!</b>
+          <small>It’s free and open source — a star takes a second and helps others find it.</small>
+        </span>
+        <span class="star-cta-btn">★ Star on GitHub</span>
+      </a>
+
+      <section>
+        <h2>Profile <span class="soft">· each player has their own worlds</span></h2>
+        <div id="profile-cards" class="pick-cards"></div>
+        <div class="world-row">
+          <p id="profile-info" role="status"></p>
+          <button type="button" id="btn-del-profile">Delete profile</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>World</h2>
+        <div id="world-cards" class="pick-cards"></div>
+        <div class="world-row">
+          <p id="world-info" role="status"></p>
+          <button type="button" id="btn-del-world">Delete world</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Main hand <span class="soft">· in the headset, kept with the profile</span></h2>
+        <div id="hand-cards"></div>
+      </section>
+
+      <section>
+        <h2>View distance</h2>
+        <div id="view-cards"></div>
+      </section>
+
+      <section>
+        <h2>Mouse sensitivity <span class="soft">· playing on screen</span></h2>
+        <div class="slider-row">
+          <input id="sens" type="range" step="0.1" value="1" aria-label="Mouse sensitivity">
+          <output id="sens-value" for="sens">×1.0</output>
+        </div>
+      </section>
+
+      <section class="actions">
+        <button type="button" id="btn-vr" class="primary" disabled>Enter VR</button>
+        <button type="button" id="btn-desktop">Play on screen</button>
+      </section>
+      <p id="xr-note" role="status">Checking WebXR support…</p>
+
+      <section class="rules">
+        <div>
+          <h3>Rules</h3>
+          <ul>
+            <li>The world has no edge: forests, plains, steppe, swamps, deserts, tundra and taiga, with mountains, rivers and hollows, and it keeps growing as you walk. It is saved in this browser as you play. Each <b>profile</b> has its own worlds and its own main hand; profiles and worlds are created and deleted with the buttons above.</li>
+            <li>You start with empty hands. Hit a tree trunk to get logs (in the headset — holding the grip button), then open the menu: planks, sticks, a torch and a <b>workbench</b> are made by hand. Place the workbench and stand next to it to craft a pickaxe, an axe, a sword, a shield, a bow.</li>
+            <li>The <b>Guide</b> tab of the menu tells what to look for next and at what height: coal and copper at the start, iron once you have an anvil, and so on — a new page opens each time you get further.</li>
+            <li>Everything comes in eighteen tiers: wood, stone, copper, bronze, iron, steel, silver, gold, electrum, titanium and on to starmetal. A better pickaxe digs faster and <b>opens harder ores</b> — the message tells you which one a block needs. Stone needs any pickaxe; bare hands only take earth, sand, wood and leaves.</li>
+            <li>Ores lie in veins underground, rarer and harder the deeper you go; below 36 m the rock itself needs an iron pickaxe, and the abyss at the bottom a titanium one. Caves cut through all of it.</li>
+            <li>Ore is <b>smelted</b> in a furnace into ingots — it takes fuel (coal, charcoal or wood) and time, and the ingots drop into your bag when you are nearby. Later stations — anvil, kiln for alloys, blast furnace, machine bench, arc forge — make plates, rods, gears and the gear of higher tiers.</li>
+            <li>Creatures appear only <b>in the dark</b>: at night on the surface and always in unlit caves. Torches keep them from appearing. Wolves, bears, spiders, bog toads that spit, scorpions with poison; underground moles, bats, venom spiders, rock golems that throw stones, and worse in the abyss. They attack on sight and get stronger with depth.</li>
+            <li>Fight with a sword or with a bow and arrows. A shield in the off hand takes part of every hit that lands on it — the better the shield, the more; armor (head, body, legs, feet) cuts all damage. Health comes back slowly on its own; food restores it at once.</li>
+            <li><b>Build a house</b> out of anything you dug up, and furnish it at the workbench: glass for windows (sand smelted in a furnace), a door that keeps creatures out, stairs, fences, ladders, a table, a stool, a flower pot. A <b>chest</b> (8 planks) keeps what you do not want to carry: open it and click things to move them across. What you do not need at all can be destroyed for good in the Bag tab. A lit room is a safe room.</li>
+            <li>If you die, everything you carried stays in a <b>crate</b> where you fell, marked by a beam of light, and you wake up empty-handed where you first appeared. Open the crate to take it all back.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Controls</h3>
+          <ul>
+            <li><b>In the headset:</b> left stick walks, right stick turns, right stick forward jumps. You step up one block on your own. <b>To climb,</b> close the grip on a ladder rung or on the top edge of a higher block and pull yourself up, hand over hand; let go of a ladder and you slide down. <b>To dig, hold the grip button</b> of the main hand and <b>hit the block</b> with your fist or with the tool in it — the pickaxe head or the axe blade has to reach the block. The <b>trigger places</b> the block, torch or station you hold where the hand points, and opens a door, a crate or a station. Swing the sword at creatures — no button needed, faster swings hit harder. Your hands and what they hold stop at the surface of a block and do not pass through it. <b>A</b> / <b>B</b> on the main hand switch the belt slot. On the other hand: <b>X</b> opens the menu, <b>Y</b> switches between shield, torch and empty; its trigger plants the torch it holds. Bow: bring the other hand to the string, hold the trigger, pull back, release.</li>
+            <li><b>On screen:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, mouse to look, <kbd>Space</kbd> to jump, <kbd>C</kbd> to crouch. Left button digs and hits (hold it to draw the bow), right button places a block, opens a door or raises the shield. <kbd>E</kbd> or <kbd>Tab</kbd> opens the menu, <kbd>1</kbd>–<kbd>8</kbd> or the wheel pick a belt slot, <kbd>Q</kbd> switches the off hand, <kbd>F</kbd> opens a crate, <kbd>Esc</kbd> pauses. Walk into a ladder to climb it (<kbd>Space</kbd> also climbs, <kbd>C</kbd> holds on).</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer><a href="../">← all games</a></footer>
+    </div>
+  </main>
+
+  <script src="./js/boot.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

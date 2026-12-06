@@ -18,6 +18,7 @@ Everything is plain ES modules on top of [three.js](https://threejs.org/). There
 | **Billiards** | [`billiards/`](billiards/) | Pool: a cue in one hand, a bridge with the other, 8-ball, 9-ball and free play against an opponent who takes his turns. |
 | **Boxing** | [`boxing/`](boxing/) | A boxer's career: real punches and guards in the ring, purses, gear that wears out, and 58 tournaments from a free backyard bout to the world title. |
 | **Bunker** | [`bunker/`](bunker/) | A shooter through generated floors of corridors and rooms: keys and locked doors, crowds of guards, disposable guns reloaded by hand — magazine out, magazine in, rack. |
+| **Delve** | [`delve/`](delve/) | Survival in an endless generated world: biomes, caves and ores, digging by hand, smelting, eighteen tiers of tools, weapons and armor, and creatures that come out of the dark. |
 
 The root [`index.html`](index.html) is a launcher that lists them.
 
@@ -87,6 +88,25 @@ The root [`index.html`](index.html) is a launcher that lists them.
 - `?floor=7` in the address starts on that floor with every weapon in hand — a quick look at the later enemies.
 - Built for a 120 Hz headset: the whole floor is five draw calls with lighting baked into the vertices, and everything that moves — enemies, doors, pickups, bullets — is boxes in two instanced batches.
 
+### Delve
+
+- Several profiles, each with its own worlds (up to six profiles of eight worlds) and its own main hand; they are created, picked and deleted with buttons on the start screen — nothing has to be typed, so it works from inside the headset. Deleting takes two presses.
+- A world of 1 m blocks with no edge, generated around the player as they walk and saved in the browser: forests, plains, steppe, swamps, deserts, tundra and taiga, blended by temperature and moisture, with mountains, rivers, hollows, trees of several kinds, grass and flowers.
+- Underground: three layers of rock (stone, deepstone below the 36 m mark, the abyss below 14 m), caves and caverns, and eighteen kinds of ore and gems in veins — coal, copper, tin, iron, silver, gold, titanium, cobalt, tungsten, platinum, iridium and stranger ones at the bottom. Each ore has its own pattern of specks as well as its own colour (nuggets, bands, veins, rings, crystals…), so copper and iron do not look alike by torchlight; the Guide shows a sample of each.
+- You start with nothing but a few hand recipes. Logs become planks, sticks, torches and a workbench; the workbench makes the first pickaxe, axe, sword, shield and bow. Every tool, weapon and armor piece exists in eighteen tiers, from wood and stone through copper, bronze, iron, steel and titanium to starmetal — 255 items and 224 recipes in all.
+- The menu has a Guide tab that grows with the player: where and at what height to look for coal and copper at the start, iron once the anvil is built, and so on down to starmetal. Its numbers are read from the same ore and recipe tables the game uses.
+- A better pickaxe digs faster and opens harder ores; a block that is too hard tells you which pickaxe it needs. You can dig straight down, tunnel, and build with what you dug out.
+- Ore has to be smelted: a furnace burns coal, charcoal or wood and takes time. Seven stations — workbench, furnace, anvil, alloy kiln, blast furnace, machine bench, arc forge — turn ingots into plates, rods, gears and the gear of higher tiers.
+- A house can be built and furnished: glass smelted from sand, a two-block door that opens by hand and stops creatures (they cannot see through it either), stairs of planks, stone or brick, fences too high to jump, ladders, a table, a stool, a flower pot. Stairs, ladders and doors turn to face the way they were placed.
+- Light is computed per block: daylight from the sky, torches and lanterns you place, glowing ores and mushrooms. Day lasts ten minutes and night five. A torch in the off hand lights your way.
+- Creatures appear only where it is dark — at night on the surface, always in unlit caves — and never next to a torch. Eleven kinds: wolves, bears, spiders, bog toads that spit, poisonous scorpions, moles, bats, venom spiders, rock golems that throw stones, fire imps and abyss crawlers. They attack on sight and get stronger with depth.
+- In a headset you climb with your hands: close the grip on a ladder rung or on the top edge of a block two high and pull yourself up; one block you simply step onto. You dig by holding the grip button and hitting the block with your fist or your tool, place what you hold with the trigger, swing the sword at an enemy — faster swings hit harder — hold a shield or a torch in the other hand and draw the bow with both. On a screen it is mouse and keyboard.
+- Hands and tools do not sink into blocks: the drawn hand stops at the surface and slides along it while the real one goes on, up to 2 m away from it — through a thin wall too; hits and grabs are still counted from the real hand.
+- A chest (8 planks) holds up to thirty kinds of things, any number of each: open it and click a thing to move it across, by one, by ten or all at once; breaking the chest returns what was in it. Anything in the bag can be destroyed for good from the Bag tab — the button asks for a second press.
+- Dying leaves everything you carried in a crate where you fell, marked by a beam of light; you wake up empty-handed at the place where you first appeared.
+- Under the hood: the world is generated, lit and meshed in a Web Worker; each 16 m cube of terrain is one draw call with light and ambient occlusion in the vertices and no textures; day and night and the torch in your hand are uniforms; everything that moves is boxes in two instanced batches. Melee is tuned with a bot that swings like a player in a headset (three swings a second), not with mouse clicks.
+- `?seed=N` in the address generates a new world from that seed.
+
 The full rules and controls are on each game's start screen.
 
 ## Running
@@ -155,6 +175,7 @@ pingpong/       a game: index.html, js/, css/, assets/
 billiards/      a game: index.html, js/, css/, assets/
 boxing/         a game: index.html, js/, css/, assets/
 bunker/         a game: index.html, js/, css/, assets/
+delve/          a game: index.html, js/, css/, assets/
 ```
 
 ### Engine
@@ -174,6 +195,7 @@ bunker/         a game: index.html, js/, css/, assets/
 | `ui3d.js` | Canvas-textured panels and an in-world menu that works the same in a headset and on screen. |
 | `scenery.js` | Gradient sky dome, stars, glow sprites. |
 | `util.js` | Seeded random numbers, value noise, canvas textures and other helpers. |
+| `batch.js` | Everything that moves drawn as boxes in one instanced mesh, rewritten every frame. |
 | `net.js` | Serverless peer-to-peer networking over WebRTC: a reliable channel for game events and a fast one for poses. |
 
 For multiplayer, peers find each other by room code through public Nostr relays (via [Trystero](https://github.com/dmotz/trystero)) and public STUN servers; after that the data flows directly between browsers. The networking module is only loaded once a player picks a multiplayer mode.
@@ -214,7 +236,7 @@ For multiplayer, peers find each other by room code through public Nostr relays 
 
 ## Debugging
 
-Add `?debug` to a game's URL to expose its internals on `window` — `window.vrShoot`, `window.vrArchers`, `window.vrPingPong`, `window.vrBilliards`, `window.vrBoxing` or `window.vrBunker` (scene, game state, config and helper functions) — for poking around in the browser console.
+Add `?debug` to a game's URL to expose its internals on `window` — `window.vrShoot`, `window.vrArchers`, `window.vrPingPong`, `window.vrBilliards`, `window.vrBoxing`, `window.vrBunker` or `window.vrDelve` (scene, game state, config and helper functions) — for poking around in the browser console.
 
 ## Notes
 

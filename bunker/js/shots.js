@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { segSphere, segCylinderY, distToSegSq } from '../../engine/js/hit.js';
-import { rgbOf } from './batch.js';
+import { rgbOf } from '../../engine/js/batch.js';
 import { clamp } from '../../engine/js/util.js';
 
 // Всё, что летит: пули врагов (медленные, от них можно уйти), заряды плазмы, ракеты, гранаты по дуге,

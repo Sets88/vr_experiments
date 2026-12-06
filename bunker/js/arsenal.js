@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CFG, WEAPONS, WEAPON_ORDER } from './config.js';
 import { part, merge, clamp } from '../../engine/js/util.js';
-import { compile } from './batch.js';
+import { compile } from '../../engine/js/batch.js';
 import { itemModel } from './models.js';
 
 // Оружие игрока: что у него есть, сколько патронов, модели в руке, стрельба и перезарядка.

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { compile } from './batch.js';
+import { compile } from '../../engine/js/batch.js';
 import { WEAPONS, ITEMS, KEY_COLORS } from './config.js';
 
 // Модели врагов и вещей: наборы коробок по частям тела и поза, которая каждый кадр расставляет эти части.

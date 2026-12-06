@@ -4,7 +4,7 @@ import { SOLID, DOOR } from './gen.js';
 import { THEMES, exitSign } from './textures.js';
 import { rayBox, segCylinderY } from '../../engine/js/hit.js';
 import { disposeTree, clamp } from '../../engine/js/util.js';
-import { rgbOf } from './batch.js';
+import { rgbOf } from '../../engine/js/batch.js';
 
 // Этаж в мире: геометрия по карте генератора, двери, столкновения, лучи и поле путей.
 //

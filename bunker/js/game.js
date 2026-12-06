@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CFG, WEAPONS, ITEMS, KEY_COLORS, DIFFS, DIFF_DEFAULT, floorScale } from './config.js';
 import { generate } from './gen.js';
 import { Level } from './level.js';
-import { BoxBatch } from './batch.js';
+import { BoxBatch } from '../../engine/js/batch.js';
 import { Shots } from './shots.js';
 import { Npcs } from './npc.js';
 import { Arsenal } from './arsenal.js';
