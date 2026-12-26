@@ -3,6 +3,9 @@ import { rng, canvasTex, part, merge, instanced } from '../../engine/js/util.js'
 import { sky, glow } from '../../engine/js/scenery.js';
 import { FONT } from '../../engine/js/ui3d.js';
 import { RING } from './config.js';
+import { vertexLit, cells as cut, faceted } from '../../engine/js/vlit.js';
+
+const cells = (len) => cut(len, 0.8);      // клетка, м
 
 // Площадки. Ринг везде один и тот же по размерам — настил на высоте y = 0, пол площадки на RING.height ниже, —
 // но цвета настила, канатов и помоста у каждого турнира свои (их задаёт зерно). Вокруг ринга — одно из шести
@@ -12,9 +15,13 @@ import { RING } from './config.js';
 const PI = Math.PI;
 const FLOOR = -RING.height;
 const flat = (geo) => geo.rotateX(-PI / 2);
-const lam = (p) => new THREE.MeshLambertMaterial(p);
+// Свет на площадке считается в вершинах (vlit.js): то, что стоит под лампой (стены, пол, ринг, обстановка), нарезано
+// на клетки — BC и plane; трибуны и зрители далеко от неё, им хватает обычных коробок B.
+const lam = vertexLit;
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const vc = (flatShading = true) => new THREE.MeshLambertMaterial({ vertexColors: true, flatShading });
+const BC = (w, h, d) => new THREE.BoxGeometry(w, h, d, cells(w), cells(h), cells(d));
+const plane = (w, h) => new THREE.PlaneGeometry(w, h, cells(w), cells(h));
+const vc = () => vertexLit({ vertexColors: true });
 const pickOf = (R, list) => list[(R() * list.length) | 0];
 
 export const VENUE_NAMES = {
@@ -57,7 +64,7 @@ const SKIRT = [0x1c2233, 0x7a1620, 0x16181d, 0x1f3a6a, 0x3a3f4a, 0x26402e];
 function ring(g, R) {
   const base = pickOf(R, CANVAS), ropes = pickOf(R, ROPES), skirt = pickOf(R, SKIRT);
   const SIZE = 6.5, px = 512 / SIZE;   // сторона помоста, пикселей на метр
-  const top = new THREE.Mesh(flat(new THREE.PlaneGeometry(SIZE, SIZE)), lam({
+  const top = new THREE.Mesh(flat(plane(SIZE, SIZE)), lam({
     map: canvasTex(512, 512, (c) => {
       c.fillStyle = base; c.fillRect(0, 0, 512, 512);
       const Q = rng(3);
@@ -86,14 +93,14 @@ function ring(g, R) {
   g.add(top);
 
   const p = [];
-  p.push(part(B(SIZE, RING.height, SIZE), { y: FLOOR / 2 - 0.004, color: skirt }));
-  p.push(part(B(SIZE + 0.04, 0.07, SIZE + 0.04), { y: -0.045, color: 0xe9e9e9 }));
+  p.push(part(BC(SIZE, RING.height, SIZE), { y: FLOOR / 2 - 0.004, color: skirt }));
+  p.push(part(BC(SIZE + 0.04, 0.07, SIZE + 0.04), { y: -0.045, color: 0xe9e9e9 }));
   const P = RING.post, PAD = [0xc8242b, 0xf2f2f2, 0xf2f2f2, 0x1f4fc4];
   [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz], i) => {
     p.push(part(new THREE.CylinderGeometry(0.055, 0.055, 2.35, 10), { x: sx * P, y: 0.275, z: sz * P, color: 0x2c3038 }));
-    p.push(part(B(0.2, 1.08, 0.2), { x: sx * (P - 0.1), y: 0.9, z: sz * (P - 0.1), ry: PI / 4, color: PAD[i] }));
+    p.push(part(BC(0.2, 1.08, 0.2), { x: sx * (P - 0.1), y: 0.9, z: sz * (P - 0.1), ry: PI / 4, color: PAD[i] }));
   });
-  const rope = new THREE.CylinderGeometry(0.017, 0.017, RING.half * 2 + 0.12, 8);
+  const rope = new THREE.CylinderGeometry(0.017, 0.017, RING.half * 2 + 0.12, 8, cells(RING.half * 2));
   [0.45, 0.75, 1.05, 1.35].forEach((y, k) => {
     for (const s of [-1, 1]) {
       p.push(part(rope, { x: 0, y, z: s * RING.half, rz: PI / 2, color: ropes[k] }));
@@ -102,7 +109,7 @@ function ring(g, R) {
   });
   // ступеньки в углу
   for (let k = 0; k < 3; k++) p.push(part(B(0.9, 0.3, 0.34), { x: 3.25 + 0.17 + k * 0.34, y: -0.15 - k * 0.3, z: 2.3, color: 0x3a3f4a }));
-  g.add(new THREE.Mesh(merge(p), vc(false)));
+  g.add(new THREE.Mesh(merge(p), vc()));
 }
 
 // ------------------------------------------------------------------ зрители
@@ -178,7 +185,7 @@ function buildYard(seed) {
   g.add(grass);
 
   const p = [];
-  const box = (w, h, d, x, y, z, color, o = {}) => p.push(part(B(w, h, d), { x, y: FLOOR + y, z, color, ...o }));
+  const box = (w, h, d, x, y, z, color, o = {}) => p.push(part(BC(w, h, d), { x, y: FLOOR + y, z, color, ...o }));
   // забор из досок
   for (let i = -9; i <= 9; i++) {
     const c = [0x8a6a44, 0x7d5f3c, 0x93734c][(i + 9) % 3];
@@ -201,7 +208,7 @@ function buildYard(seed) {
     p.push(part(new THREE.IcosahedronGeometry(2, 1), { x, y: FLOOR + 4.2 * s, z, s, color: 0x3f7a3a }));
     p.push(part(new THREE.IcosahedronGeometry(1.4, 1), { x: x + 1.1, y: FLOOR + 3.5 * s, z: z + 0.6, s, color: 0x4a8a44 }));
   }
-  g.add(new THREE.Mesh(merge(p), vc()));
+  g.add(new THREE.Mesh(faceted(merge(p)), vc()));
   const people = bob([crowd(g, standing(R, 22, 4.1, 6), R)]);
   return { group: g, fog: null, background: 0xcfe6f7, kind: 'yard', cheer: people.cheer, update: (dt, t) => { people.update(dt, t); } };
 }
@@ -209,18 +216,18 @@ function buildYard(seed) {
 // ------------------------------------------------------------------ старый зал
 
 function room(g, X, Z, H, floorMat, wallMat, ceil) {
-  const floor = new THREE.Mesh(flat(new THREE.PlaneGeometry(X * 2, Z * 2)), floorMat);
+  const floor = new THREE.Mesh(flat(plane(X * 2, Z * 2)), floorMat);
   floor.position.y = FLOOR;
   g.add(floor);
   const wh = H - FLOOR, wy = FLOOR + wh / 2;
   const walls = merge([
-    part(new THREE.PlaneGeometry(X * 2, wh), { y: wy, z: -Z }),
-    part(new THREE.PlaneGeometry(X * 2, wh), { y: wy, z: Z, ry: PI }),
-    part(new THREE.PlaneGeometry(Z * 2, wh), { x: -X, y: wy, ry: PI / 2 }),
-    part(new THREE.PlaneGeometry(Z * 2, wh), { x: X, y: wy, ry: -PI / 2 }),
+    part(plane(X * 2, wh), { y: wy, z: -Z }),
+    part(plane(X * 2, wh), { y: wy, z: Z, ry: PI }),
+    part(plane(Z * 2, wh), { x: -X, y: wy, ry: PI / 2 }),
+    part(plane(Z * 2, wh), { x: X, y: wy, ry: -PI / 2 }),
   ]);
   g.add(new THREE.Mesh(walls, wallMat));
-  const top = new THREE.Mesh(new THREE.PlaneGeometry(X * 2, Z * 2).rotateX(PI / 2), lam({ color: ceil }));
+  const top = new THREE.Mesh(plane(X * 2, Z * 2).rotateX(PI / 2), lam({ color: ceil }));
   top.position.y = H;
   g.add(top);
 }
@@ -257,7 +264,7 @@ function buildGym(seed) {
     0x2a2622);
 
   const p = [];
-  const box = (w, h, d, x, y, z, color, o = {}) => p.push(part(B(w, h, d), { x, y, z, color, ...o }));
+  const box = (w, h, d, x, y, z, color, o = {}) => p.push(part(BC(w, h, d), { x, y, z, color, ...o }));
   // балки под потолком, лампы над рингом
   for (const z of [-5, -2.5, 0, 2.5, 5]) box(X * 2, 0.22, 0.22, 0, H - 0.12, z, 0x3a2f26);
   for (const [x, z] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]]) {
@@ -275,7 +282,7 @@ function buildGym(seed) {
   for (const x of [4, 6]) box(0.08, 0.48, 0.36, x, FLOOR + 0.24, -6.6, 0x2a2622);
   for (let i = 0; i < 6; i++) box(0.5, 1.9, 0.5, X - 0.3, FLOOR + 0.95, -5 + i * 0.52, i % 2 ? 0x556b7a : 0x4a5f6d);
   for (const [z, r] of [[3.2, 0.3], [3.5, 0.26], [3.76, 0.22]]) p.push(part(new THREE.CylinderGeometry(r, r, 0.07, 14), { x: -X + 0.5, y: FLOOR + r, z, rz: PI / 2, color: 0x1d1d20 }));
-  g.add(new THREE.Mesh(merge(p), vc()));
+  g.add(new THREE.Mesh(faceted(merge(p)), vc()));
 
   // окна под потолком: за ними день
   const win = (c, w, h) => {
@@ -321,13 +328,13 @@ function buildBasement(seed) {
   room(g, X, Z, H, lam({ map: fl }), lam({ map: wl }), 0x34322e);
 
   const p = [];
-  const box = (w, h, d, x, y, z, color, o = {}) => p.push(part(B(w, h, d), { x, y, z, color, ...o }));
+  const box = (w, h, d, x, y, z, color, o = {}) => p.push(part(BC(w, h, d), { x, y, z, color, ...o }));
   for (const x of [-5.2, 5.2]) for (const z of [-5.2, 5.2]) box(0.6, H - FLOOR, 0.6, x, (H + FLOOR) / 2, z, 0x5c5952);
   // трубы под потолком
   for (const [z, r, c] of [[-6.6, 0.11, 0x7a4a30], [-6.2, 0.07, 0x4a5a66], [6.4, 0.09, 0x5a5a5a]]) {
-    p.push(part(new THREE.CylinderGeometry(r, r, X * 2, 8), { y: H - 0.3, z, rz: PI / 2, color: c }));
+    p.push(part(new THREE.CylinderGeometry(r, r, X * 2, 8, cells(X * 2)), { y: H - 0.3, z, rz: PI / 2, color: c }));
   }
-  p.push(part(new THREE.CylinderGeometry(0.09, 0.09, Z * 2, 8), { x: 6.8, y: H - 0.5, rx: PI / 2, color: 0x6a4a30 }));
+  p.push(part(new THREE.CylinderGeometry(0.09, 0.09, Z * 2, 8, cells(Z * 2)), { x: 6.8, y: H - 0.5, rx: PI / 2, color: 0x6a4a30 }));
   // ящики и бочки по углам
   for (const [x, z, s] of [[-7.4, -7.2, 1], [-6.4, -7.5, 0.7], [-7.5, -6.2, 0.6], [7.2, 6.8, 0.9]]) box(s, s, s, x, FLOOR + s / 2, z, 0x7a6244, { ry: R() });
   for (const [x, z] of [[7.4, -7.3], [6.6, -7.6]]) p.push(part(new THREE.CylinderGeometry(0.32, 0.32, 0.95, 12), { x, y: FLOOR + 0.475, z, color: 0x4a3a2a }));
@@ -336,7 +343,7 @@ function buildBasement(seed) {
     box(0.015, 0.4, 0.015, x, H - 0.2, z, 0x15130f);
     g.add(glow(0xffdfa8, x || z ? 0.8 : 1.5, x, H - 0.45, z, 0.95));
   }
-  g.add(new THREE.Mesh(merge(p), vc()));
+  g.add(new THREE.Mesh(faceted(merge(p)), vc()));
   const tag = board(3.2, 1.3, 256, 104, (c, w, h) => {
     c.clearRect(0, 0, w, h);
     c.font = `900 70px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -390,7 +397,7 @@ function buildHall(seed) {
     0xdcd8cc);
 
   const p = [], seats = [];
-  const box = (w, h, d, x, y, z, color, o = {}) => p.push(part(B(w, h, d), { x, y, z, color, ...o }));
+  const box = (w, h, d, x, y, z, color, o = {}) => p.push(part(BC(w, h, d), { x, y, z, color, ...o }));
   bleachers(p, seats, R, { rows: 5, x0: 6.3, len: 17 });
   // щиты с кольцами на торцах, шведская стенка
   for (const s of [-1, 1]) {
@@ -402,7 +409,7 @@ function buildHall(seed) {
   for (let i = 0; i < 12; i++) box(1.6, 0.04, 0.05, -8.5, FLOOR + 0.3 + i * 0.25, -Z + 0.1, 0xc9a66a);
   for (const x of [-9.3, -7.7]) box(0.07, 3.1, 0.08, x, FLOOR + 1.6, -Z + 0.1, 0xb08a4a);
   for (const x of [-9, -3, 3, 9]) box(0.3, 0.12, Z * 2, x, H - 0.4, 0, 0xb9b4a6);
-  g.add(new THREE.Mesh(merge(p), vc()));
+  g.add(new THREE.Mesh(faceted(merge(p)), vc()));
 
   const win = (c, w, h) => {
     const gr = c.createLinearGradient(0, 0, 0, h);
@@ -445,7 +452,7 @@ function buildClub(seed) {
   room(g, X, Z, H, lam({ color: 0x17141f }), lam({ color: 0x1a1626 }), 0x0d0b14);
 
   const p = [];
-  const box = (w, h, d, x, y, z, color, o = {}) => p.push(part(B(w, h, d), { x, y, z, color, ...o }));
+  const box = (w, h, d, x, y, z, color, o = {}) => p.push(part(BC(w, h, d), { x, y, z, color, ...o }));
   // ферма со светом над рингом
   for (const s of [-1, 1]) { box(7, 0.16, 0.16, 0, 5.2, s * 3.4, 0x0a0a0e); box(0.16, 0.16, 7, s * 3.4, 5.2, 0, 0x0a0a0e); }
   // барная стойка и столики
@@ -461,7 +468,7 @@ function buildClub(seed) {
       tables.push({ x: x + Math.cos(a) * 0.85, y: FLOOR, z: z + Math.sin(a) * 0.85, ry: Math.atan2(-x, -z) });
     }
   }
-  g.add(new THREE.Mesh(merge(p), vc()));
+  g.add(new THREE.Mesh(faceted(merge(p)), vc()));
 
   // неоновые трубки: цвет плавно меняется
   const neonA = new THREE.MeshBasicMaterial({ color: 0xff3ac8, fog: false, toneMapped: false });
@@ -512,7 +519,7 @@ function buildArena(seed) {
   lamp.position.set(0, 6, 0);
   g.add(lamp);
   ring(g, R);
-  const floor = new THREE.Mesh(flat(new THREE.PlaneGeometry(90, 90)), lam({ color: 0x15171f }));
+  const floor = new THREE.Mesh(flat(new THREE.PlaneGeometry(90, 90, 60, 60)), lam({ color: 0x15171f }));
   floor.position.y = FLOOR;
   g.add(floor);
 
@@ -536,7 +543,7 @@ function buildArena(seed) {
     p.push(part(B(0.3, 0.3, 9), { x: s * 4.4, y: 8.2, color: 0x0c0e14 }));
     p.push(part(B(2.6, 0.75, 0.6), { x: s * 4.3, y: FLOOR + 0.375, z: 0, ry: PI / 2, color: 0x16409a }));
   }
-  g.add(new THREE.Mesh(merge(p), vc()));
+  g.add(new THREE.Mesh(faceted(merge(p)), vc()));
   const groups = [0, 1, 2].map((k) => crowd(g, seats.filter((_, i) => i % 3 === k), R, { seated: true }));
   // первые ряды стоят у ринга
   groups.push(crowd(g, standing(R, 36, 4.6, 6), R, { dim: 0.85 }));

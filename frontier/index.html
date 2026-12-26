@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>VR Frontier — mine, build guns and push into machine territory in WebXR</title>
+  <meta name="description" content="An experimental WebXR survival shooter: mine ore, smelt it, build guns part by part and make your own ammunition — weapons wear out, rounds run out, and armored machines hold the land beyond the landing site.">
+  <meta name="theme-color" content="#0a0f1e">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../engine/css/base.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "../engine/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="crosshair" hidden></div>
+
+  <main id="overlay">
+    <div class="panel">
+      <header>
+        <nav><a class="all-games" href="../">← All games</a></nav>
+        <h1>VR <span>FRONTIER</span></h1>
+        <p class="tagline">Mine it, build it, load it — and take the next belt</p>
+      </header>
+
+      <a class="star-cta" href="https://github.com/Sets88/vr_experiments" target="_blank" rel="noopener">
+        <span class="star-cta-icon" aria-hidden="true">★</span>
+        <span class="star-cta-text">
+          <b>Enjoying the games? Star the project on GitHub!</b>
+          <small>It’s free and open source — a star takes a second and helps others find it.</small>
+        </span>
+        <span class="star-cta-btn">★ Star on GitHub</span>
+      </a>
+
+      <section>
+        <h2>Profile <span class="soft">· each player has their own worlds</span></h2>
+        <div id="profile-cards" class="pick-cards"></div>
+        <div class="world-row">
+          <p id="profile-info" role="status"></p>
+          <button type="button" id="btn-del-profile">Delete profile</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>World</h2>
+        <div id="world-cards" class="pick-cards"></div>
+        <div class="world-row">
+          <p id="world-info" role="status"></p>
+          <button type="button" id="btn-del-world">Delete world</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Main hand <span class="soft">· in the headset, kept with the profile</span></h2>
+        <div id="hand-cards"></div>
+      </section>
+
+      <section>
+        <h2>View distance</h2>
+        <div id="view-cards"></div>
+      </section>
+
+      <section>
+        <h2>Mouse sensitivity <span class="soft">· playing on screen</span></h2>
+        <div class="slider-row">
+          <input id="sens" type="range" step="0.1" value="1" aria-label="Mouse sensitivity">
+          <output id="sens-value" for="sens">×1.0</output>
+        </div>
+      </section>
+
+      <section class="actions">
+        <button type="button" id="btn-vr" class="primary" disabled>Enter VR</button>
+        <button type="button" id="btn-desktop">Play on screen</button>
+      </section>
+      <p id="xr-note" role="status">Checking WebXR support…</p>
+
+      <section class="rules">
+        <div>
+          <h3>Rules</h3>
+          <ul>
+            <li>You land in the <b>Basin</b>, the middle of a world with no edge. The land around it lies in <b>belts</b>: Rust flats, Acid marshes, Frozen plateau, Reactor belt, the Core. Each belt further out holds richer ore — and machines with heavier armor. The world is saved in this browser as you play; each <b>profile</b> has its own worlds and its own main hand.</li>
+            <li>You start with empty hands. Hit a tree trunk to get logs (in the headset — holding the grip button), then open the menu: planks, sticks, a torch and a <b>workbench</b> are made by hand. Next to the workbench you make a pickaxe and an axe; stone, copper, iron and steel ones follow.</li>
+            <li>Ore lies in veins underground: coal, copper, lead, sulfur and saltpeter in the Basin, iron mostly and zinc only further out — and out there both are <b>sealed</b> until you break the three <b>relays</b> of the Rust flats: masts on the surface, red triangles on the map, guarded. Climb one and break its glowing core with a pickaxe. It is <b>smelted</b> in a furnace into ingots; the kiln makes brass and steel. The <b>Guide</b> tab of the menu tells what to look for next and where.</li>
+            <li><b>Guns are built, not found.</b> At the gun bench you make a frame — that is the gun, one thing in your bag — and a barrel, a slide and a spring, which go straight into it; any part can be taken out or swapped for a spare in the Bag tab. Every part <b>wears with every shot</b> and answers for its own: a worn barrel scatters, a worn spring jams, a worn slide misfires. Powder residue builds up until the gun is cleaned.</li>
+            <li><b>Ammunition is made too:</b> a round is a case, a bullet, powder (saltpeter, sulfur, charcoal) and a primer. Rounds go into magazines, magazines into the gun. When they run out, you are back to the knife.</li>
+            <li>Machines carry <b>armor classes</b>, and each kind of round pierces up to a class. Every class a round lacks cuts its damage to a fifth: lead rounds are fine in the Basin and nearly useless on the sentries of the Rust flats, which take jacketed rounds — brass, zinc, steel. </li>
+            <li>The Rust flats have a master — the <b>Director</b>, a machine the height of a house on a dark yard (a purple diamond on the map). Its hull shrugs off everything you carry: shoot off its armor plates and fire into the open hull behind them, and shoot off its guns to live long enough. Its shells dig craters and fell trees. Parts shot off any machine may drop trophies — lenses, power cells, barrel blanks.</li>
+            <li>The <b>Recipes</b> tab of the menu has a page for every item you have opened: what it is for, how to get it — for raw materials, where they lie — and what it goes into. Tap any component, in a recipe or in the guide, to open its page.</li>
+            <li><b>Machines come apart.</b> Bigger ones are built of parts: shoot a gun off and that barrel never fires again; knock out the optics and the machine sees only up close; wreck a warden's leg drive and it can barely walk. The yellow <b>power cell</b> with a blue glowing band is the vulnerable spot — no armor covers it, every hit there strikes an electric arc and shorts the machine out, and a blown cell freezes it and takes a third of its health.</li>
+            <li><b>Machines of your own.</b> A drill takes a hundred times the ore a pickaxe does from every ore block under it and keeps working while you are away, and a furnace and <b>constructors</b> turn it into rounds. A constructor is one machine for all bench work: in its menu you choose whether it crushes ore (twice the metal), presses, mills powder, makes rounds, gun parts, tools, armor or blocks, or loads magazines — anything you can craft yourself except smelting. Each machine takes what it needs from any chest standing against it and puts what it makes into whatever stands in front of it — a chest, a conveyor or the next machine; it faces the way you looked when you placed it, <kbd>R</kbd> (in the headset <b>A</b>) turns the output, and the Turn button in a machine's menu turns one that already stands. Machines are not crafted: the <b>Build</b> tab of the menu lists them with what each is made of, and picking one puts its project in your hand — a hologram shows where it will stand and which way it will put out, and the parts are spent when you build. The <b>Dismantle</b> tool on the same tab turns what you point at red and takes it apart, giving back every part and everything inside. Drills, furnaces, constructors and recyclers need power: a <b>boiler</b> feeds machines within 10 blocks, and <b>pylons</b> carry its power further — boilers on one network add up, so the boiler house can stand in one place. A <b>vertical conveyor</b> is a thick pipe with no front or back: cargo goes in at one end and out at the other, up or down. Hold the trigger and drag to lay a whole conveyor line at once — vertical pieces are added where the ground drops or rises. Ore reaches the factory by conveyor — the drill puts it straight onto a belt in front of it; belts merge when one points into the side of another, and a <b>splitter</b> deals a belt out three ways — or waits in a chest by the drill until you carry it home. Drill bits wear out, veins run dry in the end, and <b>Pickers</b> come to steal from open conveyors.</li>
+            <li>Everything you make to hold, wear or place comes out in one of five <b>grades</b>: common 70%, good 25%, excellent 3%, epic 1.9%, legendary 0.1%. A better grade works better and lasts longer; epic and legendary things carry random properties. Better stations give better odds, and five identical things can be refined into one of the next grade, up to excellent.</li>
+            <li><b>Nothing lasts:</b> tools, knives, armor, magazines and gun parts wear out. Repair costs material and takes 5% off the top condition each time; what is past saving is recycled for part of its metal.</li>
+            <li>Health comes back slowly out of a fight; bandages restore it at once. Armor takes a share of every hit while its plates hold.</li>
+            <li>A <b>map</b> is on your off hand: in the headset raise that hand and look at it, on a screen it sits in the corner. Up on the map is where you look; the white house is the landing site — home — with the distance to it under the map, yellow dots are your machines, and whatever lies beyond the edge is an arrow on the rim. The belts are rings around the landing site — the Rust flats begin 190 m from it in every direction. A belt's border is a dashed line on the map and a row of thin posts of light on the ground; the map also tells how far the nearest border is.</li>
+            <li>If you die, everything you carried stays in a <b>crate</b> where you fell, marked by a beam of light — a quarter more worn — and you wake up at the landing site.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Controls</h3>
+          <ul>
+            <li><b>In the headset:</b> left stick walks, right stick turns, right stick forward jumps. <b>To climb,</b> close the grip on a ladder rung or on the top edge of a higher block and pull yourself up. <b>To dig, hold the grip button</b> of the main hand and <b>hit the block</b> with your fist or tool. The <b>trigger places</b> what you hold and opens doors, chests, stations and machines; the trigger of the <b>other hand</b> opens them too — use it while you hold a project from the Build tab, because then the main trigger builds (or, with the dismantle tool, takes apart). <b>A</b> on the main hand switches the belt slot — or, with a project in hand, turns its output. <b>B</b> is the quick menu: a short press takes the last pick and one more puts it away; <b>hold B</b> and a wheel opens in front of the hand — tilt the controller towards a place and let go; keep the mark on its arrow for a second to turn to the second wheel. The places are filled on the Quick tab of the menu. On the other hand <b>X</b> opens the menu and <b>Y</b> switches torch and empty — or, with a bow in hand, the kind of arrow. <b>A bow:</b> take an arrow from over your shoulder with the other hand (squeeze there), bring it to the string, pull back and let go. <b>A headlamp:</b> raise a hand to your forehead and press the trigger.</li>
+            <li><b>A gun in the headset:</b> the trigger fires. <b>Squeeze the grip</b> of the gun hand to drop the empty magazine (one with rounds in it stays in). Reach <b>over your shoulder</b> with the other hand and squeeze to take a loaded one, bring it to the glowing outline under the gun, then grab the <b>slide</b> — it glows red — and pull it back. A jam or a misfire is cleared the same way: rack the slide. Hold the carbine's fore-end with the other hand, or it kicks out of line. Your <b>main weapon hangs on your back</b> (Bag tab, On the back): reach over your shoulder with either hand and squeeze to draw it; the gun hand's grip over the shoulder puts it back.</li>
+            <li><b>On screen:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, mouse to look, <kbd>Space</kbd> to jump, <kbd>C</kbd> to crouch. <b>To climb,</b> jump at a wall holding <kbd>W</kbd>: you catch the top edge of a block above you and hang. <kbd>A</kbd>/<kbd>D</kbd> move along the edge and onto the next one a step up or down, <kbd>W</kbd> climbs over, <kbd>C</kbd> lets go, <kbd>S</kbd>+<kbd>Space</kbd> pushes off; <kbd>C</kbd> with your back to a drop climbs down onto its edge. Left button digs, hits and fires; right button places a block and opens things. <kbd>R</kbd> reloads and clears jams — or, with a project in hand, turns its output. <kbd>E</kbd> or <kbd>Tab</kbd> opens the menu, <kbd>1</kbd>–<kbd>8</kbd> or the wheel pick a belt slot, <kbd>Q</kbd> switches the off hand, <kbd>X</kbd> draws the main weapon from your back and puts it back, <kbd>L</kbd> switches the headlamp, with a bow hold the left button to draw and release to shoot, hold <kbd>G</kbd> for the quick menu (move the mouse, let go), <kbd>F</kbd> opens a crate or a machine, <kbd>Esc</kbd> pauses.</li>
+            <li><b>Top view of the factory:</b> <kbd>V</kbd> on screen, <b>a press on the right stick</b> in the headset. A drone goes up from you: you stay where you stand and look through it from above (it flies through air only — under a ceiling it stays below it); projects, conveyors and the dismantle tool reach wherever you point. On screen <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly, the wheel sets the height, the arrows turn the view, <kbd>PageDown</kbd> and <kbd>PageUp</kbd> move the cut that hides tree crowns; in the headset the left stick flies and the right stick, forward and back, goes lower and higher. <b>Layouts</b> (Layouts tab): with Select area press once on the ground the factory stands on to set the level, then drag a frame over machines — trigger or left button adds, grip or right button takes out, upper floors and the blocks under their machines come along; <b>A</b> or <kbd>R</kbd> saves the selection as a layout in your hand, <b>Y</b> or <kbd>Q</kbd> clears it and its level. A layout is built whole from the parts in your bag; <b>A</b> or <kbd>R</kbd> turns it. <b>Edit</b> and <b>Draw a new layout</b> open a squared sheet where a layout is put together and changed piece by piece — recipes, facing and other settings included — with no parts spent until it is built.</li>
+            <li><b>Sectioned chest</b> (Build tab): four kinds of things, two cells of each — a full section takes no more of its kind, so one input never crowds out the others. A <b>loader</b> takes out what you put on its list: its menu shows what lies in the chest behind it.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer><a class="all-games" href="../">← All games</a></footer>
+    </div>
+  </main>
+
+  <!-- main.js грузит boot.js: сначала он сверяет файлы игры с сервером, чтобы в ход не пошли старые копии из кеша -->
+  <script src="./js/boot.js"></script>
+</body>
+</html>

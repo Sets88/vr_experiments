@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { rng, canvasTex, glowTex, part, merge, instanced } from '../../engine/js/util.js';
 import { sky, glow } from '../../engine/js/scenery.js';
 import { FONT } from '../../engine/js/ui3d.js';
+import { vertexLit, cells as cut, faceted } from '../../engine/js/vlit.js';
+
+const cells = (len) => cut(len, 0.5);      // клетка, м
 
 // Окружения. Соглашение: стол стоит в начале координат вдоль Z, игрок — на стороне +Z, пол — y = 0,
 // вокруг стола свободно хотя бы 3 м в стороны и 4.5 м вдоль. Каждый build() возвращает
@@ -12,11 +15,16 @@ import { FONT } from '../../engine/js/ui3d.js';
 
 const PI = Math.PI;
 const flat = (geo) => geo.rotateX(-PI / 2);
-const lam = (p) => new THREE.MeshLambertMaterial(p);
+// Свет считается в вершинах (vlit.js). На улице он одинаков по всей грани, и резать её не нужно; в квартире над
+// столом висит лампа, поэтому стены и пол там нарезаны на клетки (plane).
+const lam = vertexLit;
+const plane = (w, h) => new THREE.PlaneGeometry(w, h, cells(w), cells(h));
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const decal = (params, Mat = THREE.MeshLambertMaterial) =>
-  new Mat({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...params });
-const vcMat = () => new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const decal = (params, Mat = null) => {
+  const p = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...params };
+  return Mat ? new Mat(p) : lam(p);
+};
+const vcMat = () => lam({ vertexColors: true });   // для граней — вместе с faceted()
 
 // Небо рисуется после всего непрозрачного: закрашиваются только те его пиксели, что остались видны,
 // а не весь кадр, поверх которого потом ложатся земля и деревья.
@@ -74,13 +82,13 @@ function buildApartment() {
       }
     }
   }, { repeat: [(X * 2) / 1.6, D / 1.6] });
-  const floor = new THREE.Mesh(flat(new THREE.PlaneGeometry(X * 2, D)), lam({ map: parquet }));
+  const floor = new THREE.Mesh(flat(plane(X * 2, D)), lam({ map: parquet }));
   floor.position.z = zc;
   g.add(floor);
 
   // стены и потолок: дальняя стена — акцентная
   const wall = (w, h, color, x, y, z, ry, rx = 0) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lam({ color }));
+    const m = new THREE.Mesh(plane(w, h), lam({ color }));
     m.position.set(x, y, z);
     m.rotation.set(rx, ry, 0);
     g.add(m);
@@ -159,7 +167,7 @@ function buildApartment() {
   box(0.02, 0.7, 1.28, -X + 0.17, 1.03, 1.6, 0x1c2c44);
 
   // ковёр под столом
-  const rug = new THREE.Mesh(flat(new THREE.PlaneGeometry(3.0, 4.6)), decal({
+  const rug = new THREE.Mesh(flat(plane(3.0, 4.6)), decal({
     map: canvasTex(128, 192, (c, w, h) => {
       c.fillStyle = '#8c3b36'; c.fillRect(0, 0, w, h);
       c.strokeStyle = '#e0c48a'; c.lineWidth = 3; c.strokeRect(7, 7, w - 14, h - 14);
@@ -278,12 +286,12 @@ function buildBeach() {
   }
   for (let i = 0; i < 3; i++) palmParts.push(part(new THREE.SphereGeometry(0.13, 8, 6), { x: px + Math.cos(i * 2.1) * 0.22, y: topY - 0.25, z: Math.sin(i * 2.1) * 0.22, color: 0x5a3f22 }));
   const palms = [[-6.5, -7], [7, -11], [-9, 4], [8.5, 3], [-14, -18], [15, -22], [-20, -6], [22, -4], [-11, 16], [12, 18], [-26, -26], [28, -28], [4, 24], [-30, 12], [32, 10]];
-  g.add(instanced(merge(palmParts), vcMat(), palms.map(([x, z]) => ({ x, z, s: 0.85 + R() * 0.5, ry: R() * 6 }))));
+  g.add(instanced(faceted(merge(palmParts)), vcMat(), palms.map(([x, z]) => ({ x, z, s: 0.85 + R() * 0.5, ry: R() * 6 }))));
 
   // зонты, лежаки, полотенца
   const spots = [[-5.5, -1.5], [6, -4], [-8, -11], [10, -14], [-13, 6], [5.5, 9], [-4, 12], [16, 4], [-18, -14]];
   const colors = [0xff5d5d, 0xffc93c, 0x3cb6ff, 0xff8a3c, 0x7bd66a, 0xff6fb1, 0x4fd1c5, 0xf2f2f2, 0xb58cff];
-  g.add(instanced(new THREE.ConeGeometry(1.5, 0.6, 10), lam({ flatShading: true }), spots.map(([x, z], i) => ({ x, y: 2.25, z, color: colors[i] }))));
+  g.add(instanced(faceted(new THREE.ConeGeometry(1.5, 0.6, 10)), lam({}), spots.map(([x, z], i) => ({ x, y: 2.25, z, color: colors[i] }))));
   g.add(instanced(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 6), lam({ color: 0xf2f2f2 }), spots.map(([x, z]) => ({ x, y: 1.15, z }))));
   const lounger = merge([
     part(B(0.65, 0.07, 1.35), { y: 0.3, z: 0.2, color: 0xffffff }),
@@ -318,7 +326,7 @@ function buildBeach() {
   // острова на горизонте
   p.push(part(new THREE.IcosahedronGeometry(1, 2), { x: -210, y: -4, z: -520, sx: 110, sy: 26, sz: 50, color: 0x3f7a55 }));
   p.push(part(new THREE.IcosahedronGeometry(1, 2), { x: 260, y: -4, z: -600, sx: 150, sy: 34, sz: 60, color: 0x4a8560 }));
-  g.add(new THREE.Mesh(merge(p), vcMat()));
+  g.add(new THREE.Mesh(faceted(merge(p)), vcMat()));
 
   // парусники
   const boatGeo = merge([
@@ -327,7 +335,7 @@ function buildBeach() {
     part(new THREE.ConeGeometry(1.5, 4.0, 3), { y: 2.9, z: 0.5, sx: 0.04, color: 0xffffff }),
   ]);
   const boats = [[-55, -95], [40, -130], [95, -180]].map(([x, z], i) => {
-    const m = new THREE.Mesh(boatGeo, vcMat());
+    const m = new THREE.Mesh(faceted(boatGeo), vcMat());
     m.position.set(x, 0, z);
     m.rotation.y = 0.6 + i;
     m.scale.setScalar(1.5 + i * 0.5);
@@ -405,7 +413,7 @@ function buildForest() {
     const a = R() * PI * 2, d = 10 + Math.pow(R(), 1.6) * 90;
     (R() < 0.6 ? pines : leafies).push({ x: Math.cos(a) * d, z: Math.sin(a) * d, s: 1.1 + R() * 1.1, ry: R() * 6, color: tint() });
   }
-  g.add(instanced(pine, vcMat(), nearFirst(pines)), instanced(leafy, vcMat(), nearFirst(leafies)));
+  g.add(instanced(faceted(pine), vcMat(), nearFirst(pines)), instanced(faceted(leafy), vcMat(), nearFirst(leafies)));
 
   // подлесок: кусты, папоротники, камни, грибы
   const bushes = [], ferns = [], rocks = [], caps = [], stems = [];
@@ -429,11 +437,11 @@ function buildForest() {
       caps.push({ x, y: 0.12 * s, z, s, color: k % 3 ? 0xd9442f : 0xc98b4a });
     }
   }
-  g.add(instanced(ico(1), lam({ flatShading: true }), nearFirst(bushes)));
-  g.add(instanced(new THREE.ConeGeometry(1, 1, 7), lam({ flatShading: true }), nearFirst(ferns)));
-  g.add(instanced(new THREE.DodecahedronGeometry(1, 0), lam({ flatShading: true }), rocks));
+  g.add(instanced(faceted(ico(1)), lam({}), nearFirst(bushes)));
+  g.add(instanced(faceted(new THREE.ConeGeometry(1, 1, 7)), lam({}), nearFirst(ferns)));
+  g.add(instanced(faceted(new THREE.DodecahedronGeometry(1, 0)), lam({}), rocks));
   g.add(instanced(new THREE.CylinderGeometry(0.02, 0.026, 0.12, 6), lam({ color: 0xf1ead8 }), stems));
-  g.add(instanced(new THREE.SphereGeometry(0.07, 10, 6, 0, PI * 2, 0, PI / 2), lam({ flatShading: true }), caps));
+  g.add(instanced(faceted(new THREE.SphereGeometry(0.07, 10, 6, 0, PI * 2, 0, PI / 2)), lam({}), caps));
 
   // брёвна, пень, домик лесника вдалеке
   const p = [];
@@ -446,14 +454,14 @@ function buildForest() {
   p.push(part(new THREE.CylinderGeometry(0.01, 3.6, 1.8, 4), { x: cx, y: 3.5, z: cz, ry: PI / 4, sz: 1.2, color: 0x4a2f22 }));
   p.push(part(B(0.9, 1.8, 0.1), { x: cx + 0.8, y: 0.9, z: cz + 2.02, color: 0x3d2a1a }));
   p.push(part(B(1.0, 0.8, 0.1), { x: cx - 1.2, y: 1.5, z: cz + 2.02, color: 0xffe9a8 }));
-  g.add(new THREE.Mesh(merge(p), vcMat()));
+  g.add(new THREE.Mesh(faceted(merge(p)), vcMat()));
 
   // лучи солнца сквозь кроны и пыльца в воздухе
   const shafts = [];
   for (let i = 0; i < 7; i++) {
     const a = R() * PI * 2, d = 6 + R() * 9;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6 + R() * 1.8, 17), new THREE.MeshBasicMaterial({
-      color: 0xfff4c0, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      color: 0xfff4c0, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false,
     }));
     m.position.set(Math.cos(a) * d, 7.5, Math.sin(a) * d);
     m.rotation.set(0, R() * PI, 0.42);

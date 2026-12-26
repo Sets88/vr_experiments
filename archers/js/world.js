@@ -3,6 +3,7 @@ import { CFG } from './config.js';
 import { rng, canvasTex, merge, part, clamp, lerp, instanced, glowTex } from '../../engine/js/util.js';
 import { rayBox } from '../../engine/js/hit.js';
 import { sky, glow, stars } from '../../engine/js/scenery.js';
+import { vertexLit } from '../../engine/js/vlit.js';
 
 // Арена — квадрат size × size клеток по 1 м с центром в начале координат (размер меняется: setSize).
 // Стены — коробки по осям от земли до своей высоты; клетки под ними закрыты для ходьбы
@@ -17,6 +18,7 @@ import { sky, glow, stars } from '../../engine/js/scenery.js';
 // карты, на игру не влияет) и модификатора раунда (setLook: туман или тёмная ночь с факелами).
 const BASE = 40;                // для карты такого размера заданы количества стен в CFG
 const TILE = 2;                 // шаг текстуры кладки, м
+const NIGHT_CELL = 0.7;         // ночью стены и пол нарезаны на клетки, м: свет факелов считается в вершинах (vlit.js)
 const AGENT = 0.33;             // «толщина» ходока при сглаживании пути
 const SQRT2 = Math.SQRT2;
 
@@ -112,17 +114,20 @@ function groundTexture(base, dots, seed) {
 
 // Коробка стены с UV «в метрах» и цветом вершин (верхняя грань светлее). Кладка привязана к миру,
 // а не к коробке: на стыке двух кусков одной стены шва нет, и после взрыва рисунок не съезжает.
-function wallBox(x0, x1, z0, z1, h, side, top) {
+// cell — на какие клетки резать грани.
+function wallBox(x0, x1, z0, z1, h, side, top, cell = Infinity) {
   const w = x1 - x0, d = z1 - z0;
-  const g = new THREE.BoxGeometry(w, h, d);
+  const n = (len) => Math.max(1, Math.ceil(len / cell)), nw = n(w), nh = n(h), nd = n(d);
+  const g = new THREE.BoxGeometry(w, h, d, nw, nh, nd);
   const uv = g.attributes.uv;
-  const col = new Float32Array(24 * 3);
+  const col = new Float32Array(uv.count * 3);
+  let k = 0;
   for (let f = 0; f < 6; f++) {
     // грани BoxGeometry: +X, -X, +Y, -Y, +Z, -Z; u на них растёт вдоль -Z, +Z, +X, +X, +X, -X
     const u0 = f === 0 ? -z1 : f === 1 ? z0 : f === 5 ? -x1 : x0;
     const v0 = f === 2 || f === 3 ? -z1 : 0;
-    for (let i = 0; i < 4; i++) {
-      const k = f * 4 + i;
+    const count = ((f < 2 ? nd : nw) + 1) * ((f === 2 || f === 3 ? nd : nh) + 1);
+    for (let i = 0; i < count; i++, k++) {
       const su = f < 2 ? d : w, sv = f === 2 || f === 3 ? d : h;
       uv.setXY(k, (uv.getX(k) * su + u0) / TILE, (uv.getY(k) * sv + v0) / TILE);
       const c = f === 2 ? top : side;
@@ -131,7 +136,9 @@ function wallBox(x0, x1, z0, z1, h, side, top) {
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.translate((x0 + x1) / 2, h / 2, (z0 + z1) / 2);
-  return g.toNonIndexed();
+  const out = g.toNonIndexed();
+  out.userData.top = g.groups[2];   // вершины верхней грани (+Y): { start, count }
+  return out;
 }
 
 // Очередь с приоритетом для A* (двоичная куча по f).
@@ -181,7 +188,7 @@ export class World {
     this.camera = camera;
     this.size = 0;
     this.half = 0;
-    this.walls = [];                       // {x0, x1, z0, z1, h, c: цвет, hp: прочность, vi: номер в сетке, id}
+    this.walls = [];                       // {x0, x1, z0, z1, h, c: цвет, hp: прочность, vi: её вершины в сетке, id}
     this.wallSeq = 0;                      // последний выданный id стены (по нему стену называют в сетевой игре)
     this.blocked = null;                   // Uint8Array: 0 — свободно, 1 — стена не выше CFG.flyOver, 2 — высокая
     this.spawn = { x: 0, z: 0, yaw: 0 };
@@ -191,8 +198,8 @@ export class World {
     this.hitWall = null;
     this._d = { x: 0, y: 0, z: 0 };
 
-    this.stoneMat = new THREE.MeshLambertMaterial({ map: stoneTexture(), vertexColors: true });
-    this.floorMat = new THREE.MeshLambertMaterial();   // текстуры земли и пола — от оформления (setLook)
+    this.stoneMat = vertexLit({ map: stoneTexture(), vertexColors: true });
+    this.floorMat = vertexLit();   // текстуры земли и пола — от оформления (setLook)
     this.themeId = '';                     // оформление карты (ключ THEMES) и модификатор раунда: см. setLook
     this.theme = null;
     this.mod = null;
@@ -244,8 +251,9 @@ export class World {
       });
     }
     const arena = this.arena = new THREE.Group();
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(N, N).rotateX(-Math.PI / 2), this.floorMat);
+    const floor = this.floor = new THREE.Mesh(new THREE.PlaneGeometry(N, N).rotateX(-Math.PI / 2), this.floorMat);
     this.floorMat.map.repeat.set(N / 4, N / 4);
+    floor.renderOrder = 4;
     arena.add(floor);
     // редкие ёлки вокруг ограды
     const R = rng(77);
@@ -274,14 +282,19 @@ export class World {
     this.sky = sky({ top: 0x2f6fd0, horizon: 0xcfe4f5, bottom: 0x7b9a6a, exp: 0.55 });
     this.hemi = new THREE.HemisphereLight(0xdcecff, 0x6b7a4a, 1.25);
     this.sun = new THREE.DirectionalLight(0xfff0d0, 1.9);
+    // купол рисуется после всего непрозрачного (и звёзды — поверх него): закрашивается только та его часть,
+    // что осталась видна между стенами. Так же, после стен, идут пол арены и трава.
+    this.sky.renderOrder = 10;
     this.disc = glow(0xfff3c4, 260, -420, 630, 280, 0.9);
     this.stars = stars(900, 5, { minY: 0.04 });
+    this.stars.renderOrder = 11;
     this.stars.visible = false;
     s.add(this.sky, this.hemi, this.sun, this.disc, this.stars);
 
     this.grassMat = new THREE.MeshLambertMaterial();
     const grass = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), this.grassMat);
     grass.position.y = -0.02;
+    grass.renderOrder = 5;
     s.add(grass);
 
     // пологие холмы на горизонте — чтобы арена не висела в пустоте
@@ -453,6 +466,16 @@ export class World {
       else if (o.isSprite) o.material.dispose();
     });
     for (const l of this.lights) this.scene.remove(l);
+    this._cutFloor(false);
+  }
+
+  // Пол: ночью — сеткой из клеток (на ней виден свет факелов), в остальное время — одним квадратом.
+  _cutFloor(fine) {
+    const f = this.floor, N = this.size, n = fine ? Math.ceil(N / Math.max(NIGHT_CELL, N / 64)) : 1;
+    if (!f || f.geometry.parameters.widthSegments === n) return;
+    f.geometry.dispose();
+    f.geometry = new THREE.PlaneGeometry(N, N, n, n);
+    f.geometry.rotateX(-Math.PI / 2);
   }
 
   // Зажечь факелы на местах torchSpots: шест с чашей, огонёк, пятно света на земле.
@@ -483,6 +506,7 @@ export class World {
     });
     this.scene.add(group);
     this.torches = { group, flames };
+    this._cutFloor(true);
     while (this.lights.length < CFG.torchLights) {
       const l = new THREE.PointLight(0xffa24a, 0, CFG.torchRadius * 1.7, 1.5);
       l.position.y = TORCH_H + 0.25;
@@ -729,10 +753,14 @@ export class World {
     }
     const side = new THREE.Color(), top = new THREE.Color();
     // бочки в кладку не входят
-    const parts = this.walls.filter((w) => !w.barrel).map((w, i) => {
-      w.vi = i;
+    let at = 0;
+    const cell = this.mod === 'night' ? NIGHT_CELL : Infinity;
+    const parts = this.walls.filter((w) => !w.barrel).map((w) => {
       this._wallColor(w, side, top);
-      return wallBox(w.x0, w.x1, w.z0, w.z1, w.h, side, top);
+      const g = wallBox(w.x0, w.x1, w.z0, w.z1, w.h, side, top, cell), n = g.attributes.position.count, t = g.userData.top;
+      w.vi = { from: at, to: at + n, top0: at + t.start, top1: at + t.start + t.count };
+      at += n;
+      return g;
     });
     this.mesh = new THREE.Mesh(merge(parts), this.stoneMat);
     this.scene.add(this.mesh);
@@ -762,13 +790,14 @@ export class World {
     if (i < 0) return null;
     w.hp -= n;
     if (w.hp > 0) {
-      // перекрасить 36 вершин этой коробки прямо в общей сетке; верхняя грань (+Y) — вершины 12…17
+      // перекрасить вершины этой коробки прямо в общей сетке
       const col = this.mesh.geometry.attributes.color;
       const side = World._c1, top = World._c2;
       this._wallColor(w, side, top);
-      for (let v = 0; v < 36; v++) {
-        const c = v >= 12 && v < 18 ? top : side;
-        col.setXYZ(w.vi * 36 + v, c.r, c.g, c.b);
+      const { from, to, top0, top1 } = w.vi;
+      for (let v = from; v < to; v++) {
+        const c = v >= top0 && v < top1 ? top : side;
+        col.setXYZ(v, c.r, c.g, c.b);
       }
       col.needsUpdate = true;
       return null;

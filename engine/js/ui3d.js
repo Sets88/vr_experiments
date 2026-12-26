@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { early } from './util.js';
 
 export const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
@@ -23,6 +24,7 @@ export function panel(w, h, pw, ph, { onTop = false, mips = true } = {}) {
     }),
   );
   if (onTop) mesh.renderOrder = 900;
+  early(tex, mesh);
   return { mesh, canvas, ctx: canvas.getContext('2d'), tex };
 }
 

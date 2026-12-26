@@ -1,0 +1,69 @@
+/* Только для этой игры; базовые стили — в ../engine/css/base.css */
+
+:root { --accent: #6fc3ff; }
+h1 span { text-shadow: 0 0 28px rgba(111, 195, 255, 0.55); }
+
+/* прицел всегда в центре экрана: обзор — захваченной мышью */
+#crosshair { left: 50%; top: 50%; }
+#crosshair::before { width: 20px; height: 20px; border-width: 1.5px; }
+#crosshair::after { background: #ffffff; }
+
+/* подсказка управления при игре на экране */
+#hint {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 6px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(9, 13, 26, 0.55);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 6;
+}
+#hint[hidden] { display: none; }
+#hint kbd { color: var(--ink); }
+
+#color-cards, #side-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+#side-cards { grid-template-columns: repeat(2, 1fr); }
+.opt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.opt-card:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.09); }
+.opt-card.active { border-color: var(--accent); background: rgba(111, 195, 255, 0.12); }
+.opt-card .name { font-weight: 700; font-size: 15px; }
+.opt-card .desc { font-size: 12px; line-height: 1.3; color: var(--muted); }
+/* карточка цвета клинка: полоска этого цвета */
+#color-cards .opt-card::before {
+  content: '';
+  height: 6px;
+  border-radius: 3px;
+  margin-bottom: 6px;
+  background: var(--swatch);
+  box-shadow: 0 0 14px var(--swatch);
+}
+#color-cards .opt-card .desc { display: none; }
+
+h2 .soft { letter-spacing: 0.04em; text-transform: none; font-weight: 400; }
+.slider-row { display: flex; align-items: center; gap: 14px; }
+.slider-row input { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
+.slider-row output { min-width: 3em; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }

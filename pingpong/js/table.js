@@ -72,7 +72,7 @@ export function createTable() {
   }, { repeat: [10, 1] });
   const net = new THREE.Mesh(
     new THREE.PlaneGeometry(W + netOver * 2, netH - 0.014),
-    new THREE.MeshBasicMaterial({ map: mesh, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ map: mesh, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false }),
   );
   net.position.y = H + (netH - 0.014) / 2;
   g.add(net);

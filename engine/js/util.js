@@ -1,5 +1,26 @@
 import * as THREE from 'three';
 
+// Рисованные картинки (табло, надписи) уходят в видеокарту до начала кадра. Сам three грузит их по ходу отрисовки, а
+// видеокарта шлема рисует кадр плитками: загрузка, а тем более сборка мип-уровней, посреди кадра может заставить её
+// сбросить плитки в память и поднять обратно. early(tex, obj) — следить за текстурой, пока виден obj;
+// uploadEarly(renderer) — app.js зовёт перед render.
+let watched = [];
+export function early(tex, obj) { watched.push({ tex: new WeakRef(tex), obj: new WeakRef(obj), v: 0 }); }
+export function uploadEarly(renderer) {
+  let gone = false;
+  for (const w of watched) {
+    const tex = w.tex.deref();
+    if (!tex) { gone = true; continue; }
+    if (tex.version === w.v) continue;
+    let o = w.obj.deref();
+    while (o && o.visible && !o.isScene) o = o.parent;
+    if (!o || !o.visible) continue;      // не виден или не в сцене — загрузится, когда покажут
+    w.v = tex.version;
+    renderer.initTexture(tex);
+  }
+  if (gone) watched = watched.filter((w) => w.tex.deref());
+}
+
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smoothstep = (a, b, x) => {
@@ -210,3 +231,7 @@ export function disposeTree(root) {
     if (o.isInstancedMesh) o.dispose();
   });
 }
+
+// Точка в (dx, dy, dz) от головы — за спиной, если смотреть вдоль f (единичный): в кадр не попадёт. Конус с большим запасом (≈ 81° от взгляда и ещё три
+// метра на размер): в шлеме взгляд известен по прошлому кадру, а край поля зрения — около 60°.
+export const behind = (f, dx, dy, dz) => { const t = dx * f.x + dy * f.y + dz * f.z + 3; return t < 0 || t * t < 0.0225 * (dx * dx + dy * dy + dz * dz); };

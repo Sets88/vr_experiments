@@ -5,10 +5,14 @@
 // собирается здесь и показывается на стартовом экране после выхода из VR (и одной строкой в app.stats.note).
 //   xrdiag           показать блок диагностики; в нём кнопки остальных параметров
 //   xrdepth=0        не отдавать шлему буфер глубины — тогда three может взять multisampled render-to-texture
+//   xrmask=0         рисовать и то, чего линзы не показывают (см. xrmask.js)
 //   xrlayer=classic  XRWebGLLayer вместо проекционного слоя
 //   xrfov=0..1       fixed foveation слоя (у three по умолчанию 1)
 //   xrempty          в шлеме рисуется пустая сцена: цена самого пути, без содержимого
+//   xrtrim=0         не экономить на выгрузке и очистке буферов (см. xrtrim.js)
 //   xrhold           не понижать частоту шлема при пропусках, чтобы варианты сравнивались на одной частоте
+// Столбец gpu ms — время видеокарты на кадр (EXT_disjoint_timer_query_webgl2), есть не в каждом браузере. По нему варианты
+// сравниваются и тогда, когда оба укладываются в кадр и fps у них одинаков.
 // Каждый заход в шлем дольше пары секунд попадает строкой в таблицу блока (лежит в localStorage).
 // Уровень сглаживания — не вариант диагностики, а настройка игрока: см. xraa.js.
 
@@ -20,24 +24,30 @@ const VARIANTS = [
   ['default', {}],
   ['depth=0', { xrdepth: '0' }],
   ['layer=classic', { xrlayer: 'classic' }],
+  ['mask=0', { xrmask: '0' }],
   ['fov=0', { xrfov: '0' }],
+  ['trim=0', { xrtrim: '0' }],
   ['empty', { xrempty: '1' }],
 ];
-const VARIANT_KEYS = ['xrdepth', 'xrlayer', 'xrfov', 'xrempty'];
+const VARIANT_KEYS = ['xrdepth', 'xrmask', 'xrtrim', 'xrlayer', 'xrfov', 'xrempty'];
 
 export function readXrOptions(search = location.search) {
   const q = new URLSearchParams(search);
   const o = {
     depth: q.get('xrdepth') !== '0',
+    mask: q.get('xrmask') !== '0',
     classic: q.get('xrlayer') === 'classic',
     fov: q.has('xrfov') ? Math.min(1, Math.max(0, Number(q.get('xrfov')) || 0)) : null,
+    trim: q.get('xrtrim') !== '0',
     empty: q.has('xrempty'),
     hold: q.has('xrhold'),
   };
   const tags = [];
   if (!o.depth) tags.push('depth=0');
+  if (!o.mask) tags.push('mask=0');
   if (o.classic) tags.push('layer=classic');
   if (o.fov !== null) tags.push(`fov=${o.fov}`);
+  if (!o.trim) tags.push('trim=0');
   if (o.empty) tags.push('empty');
   o.tag = tags.join(' + ') || 'default';
   o.active = tags.length > 0 || o.hold || q.has('xrdiag');
@@ -46,7 +56,8 @@ export function readXrOptions(search = location.search) {
 
 // renderer.xr.setSession с вариантом слоя. Какой слой брать и отдавать ли глубину, three решает сам, внутри
 // setSession, и настроек для этого у него нет. Поэтому на время этого вызова подменяется метод браузера
-// XRWebGLBinding.createProjectionLayer: спрятан — three берёт XRWebGLLayer; с depthFormat: 0 — слой без глубины.
+// XRWebGLBinding.createProjectionLayer: спрятан — three берёт XRWebGLLayer; с depthFormat: 0 — слой без глубины;
+// с clearOnAccess: false — без лишней очистки текстур браузером (см. xrtrim.js).
 // antialias — нужно ли сглаживание в шлеме (см. xraa.js). У проекционного слоя им ведает three, а XRWebGLLayer
 // сглаживает сам браузер и three просит его об этом всегда — поэтому на время вызова подменяется и конструктор.
 export async function startSession(renderer, session, opt, diag, antialias) {
@@ -62,10 +73,12 @@ export async function startSession(renderer, session, opt, diag, antialias) {
   if (desc && opt.classic) {
     patched = Reflect.deleteProperty(proto, 'createProjectionLayer');
     if (!patched) diag?.remark('could not hide createProjectionLayer');
-  } else if (desc && !opt.depth && typeof desc.value === 'function') {
+  } else if (desc && (!opt.depth || opt.trim) && typeof desc.value === 'function') {
     patched = Reflect.defineProperty(proto, 'createProjectionLayer', {
       ...desc,
       value(init) {
+        if (opt.trim) init = { ...init, clearOnAccess: false };
+        if (opt.depth) return desc.value.call(this, init);
         let layer;
         try {
           layer = desc.value.call(this, { ...init, depthFormat: 0 });
@@ -108,6 +121,17 @@ export function createXrDiag({ renderer, opt, stats, mount }) {
   let buckets = new Map(); // частота шлема → накопленный замер
   let root = null;
 
+  // Время видеокарты: запрос вокруг отрисовки кадра, ответ приходит через несколько кадров. Не больше восьми разом.
+  let timer = null, open = null, asked = [], spare = [], gpuT = 0, gpuN = 0;
+
+  function gpuRead(gl) {
+    while (asked.length && gl.getQueryParameter(asked[0], gl.QUERY_RESULT_AVAILABLE)) {
+      const q = asked.shift();
+      if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) { gpuT += gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gpuN++; }
+      spare.push(q);
+    }
+  }
+
   renderer.domElement.addEventListener('webglcontextlost', () => { remarks.push('WebGL context lost'); });
 
   function checkError(gl) {
@@ -127,6 +151,10 @@ export function createXrDiag({ renderer, opt, stats, mount }) {
     f.array = proj ? layer.textureArrayLength : undefined;
     f.ignoreDepth = layer.ignoreDepthValues;
     f.fov = layer.fixedFoveation;   // null — шлем не умеет
+    f.fovAsked = xr.getFoveation();
+    // Chromium значение у проекционного слоя только запоминает и возвращает, до шлема оно не доходит: само по себе
+    // число ничего не доказывает. У XRWebGLLayer этого свойства там нет вовсе — это и есть примета.
+    f.fovReal = 'fixedFoveation' in (globalThis.XRWebGLLayer?.prototype || {});
     f.features = session.enabledFeatures ? Array.from(session.enabledFeatures).join(', ') : '?';
     f.rate = session.frameRate;
     f.rates = session.supportedFrameRates ? Array.from(session.supportedFrameRates).join('/') : '?';
@@ -172,7 +200,8 @@ export function createXrDiag({ renderer, opt, stats, mount }) {
       `WEBGL_multisampled_render_to_texture: ${yes(f.msrtt)} · useMultisampledRTT: ${yes(f.rtt)} · three MSAA blit: ${yes(f.blit)}`,
       `samples: target ${f.samples}, gl ${f.glSamples}, max ${f.maxSamples} · framebuffer ${f.fbo} · gl.getError: ${f.err || 'none'}`,
       `path: ${f.path}`,
-      `fixedFoveation: ${f.fov} · frameRate ${f.rate} of ${f.rates} · features: ${f.features}`,
+      `foveation: three asked for ${f.fovAsked}, layer returned ${f.fov} — ${f.fov == null ? 'not supported' : f.fovReal ? 'supported by the browser' : 'only stored: this browser shows no sign of applying it'}`,
+      `frameRate ${f.rate} of ${f.rates} · features: ${f.features}`,
       `multiview: ${f.multiview} · GPU timer query: ${yes(f.timer)}`,
       ...(f.remarks.length ? [`notes: ${f.remarks.join('; ')}`] : []),
     ];
@@ -224,9 +253,10 @@ export function createXrDiag({ renderer, opt, stats, mount }) {
         el('td', { textContent: `${(b.skip * 100).toFixed(1)}%` }),
         el('td', { textContent: b.low.toFixed(0) }),
         el('td', { textContent: b.cpu.toFixed(1) }),
+        el('td', { textContent: b.gpu ? b.gpu.toFixed(2) : '—' }),
       )));
     });
-    const head = el('tr', {}, ...['#', 'variant', 'path', 'rate', 'time', 'fps', 'skip', 'worst ½ s', 'cpu ms'].map((t) => el('th', { textContent: t })));
+    const head = el('tr', {}, ...['#', 'variant', 'path', 'rate', 'time', 'fps', 'skip', 'worst ½ s', 'cpu ms', 'gpu ms'].map((t) => el('th', { textContent: t })));
     const clear = el('button', { type: 'button', textContent: 'Clear' });
     clear.addEventListener('click', () => { writeLog([]); render(); });
 
@@ -250,10 +280,26 @@ export function createXrDiag({ renderer, opt, stats, mount }) {
       settle = 2;   // первая секунда не в счёт
       lastHz = -1;
       buckets = new Map();
+      timer = opt.active ? renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2') : null;
+      gpuT = gpuN = 0;
+    },
+
+    // перед отрисовкой каждого кадра в шлеме
+    before() {
+      if (!timer || !facts || asked.length >= 8) return;
+      const gl = renderer.getContext();
+      open = spare.pop() || gl.createQuery();
+      gl.beginQuery(timer.TIME_ELAPSED_EXT, open);
     },
 
     // после отрисовки каждого кадра в шлеме
     frame() {
+      if (open) {
+        renderer.getContext().endQuery(timer.TIME_ELAPSED_EXT);
+        asked.push(open);
+        open = null;
+      }
+      if (timer) gpuRead(renderer.getContext());
       if (!facts) return;
       frames++;
       if (frames === 3) probe();
@@ -263,11 +309,14 @@ export function createXrDiag({ renderer, opt, stats, mount }) {
     // свежий замер из app.stats: n кадров и miss пропусков за t секунд
     sample(n, miss, t) {
       if (!facts) return;
+      const gt = gpuT, gn = gpuN;
+      gpuT = gpuN = 0;
       const hz = Math.round(stats.target) || 0;
       if (hz !== lastHz) { lastHz = hz; settle = Math.max(settle, 1); }   // частоту только что сменили
       if (settle > 0) { settle--; return; }
       let b = buckets.get(hz);
-      if (!b) buckets.set(hz, b = { hz, t: 0, n: 0, miss: 0, cpu: 0, low: Infinity });
+      if (!b) buckets.set(hz, b = { hz, t: 0, n: 0, miss: 0, cpu: 0, gt: 0, gn: 0, low: Infinity });
+      b.gt += gt; b.gn += gn;
       b.t += t; b.n += n; b.miss += miss; b.cpu += stats.cpuMs * n;
       b.low = Math.min(b.low, n / t);
     },
@@ -277,7 +326,7 @@ export function createXrDiag({ renderer, opt, stats, mount }) {
       facts = null;
       stats.note = '';
       const rows = [...buckets.values()].filter((b) => b.t >= 1).map((b) => ({
-        hz: b.hz, secs: b.t, fps: b.n / b.t, skip: b.miss / (b.n + b.miss), low: b.low, cpu: b.cpu / b.n,
+        hz: b.hz, secs: b.t, fps: b.n / b.t, skip: b.miss / (b.n + b.miss), low: b.low, cpu: b.cpu / b.n, gpu: b.gn ? b.gt / b.gn : 0,
       }));
       remarks = [];
       if (!f?.path || !rows.length) { render(); return; }

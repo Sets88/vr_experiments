@@ -3,6 +3,9 @@ import { rng, canvasTex, part, merge } from '../../engine/js/util.js';
 import { glow } from '../../engine/js/scenery.js';
 import { FONT } from '../../engine/js/ui3d.js';
 import { ROOM } from './config.js';
+import { vertexLit, cells as cut } from '../../engine/js/vlit.js';
+
+const cells = (len) => cut(len, 0.3);      // клетка, м
 
 // Залы. Соглашение: стол стоит в начале координат вдоль Z, пол — y = 0, комната — прямоугольник
 // ±ROOM.x на ±ROOM.z высотой ROOM.h; вокруг стола свободный проход не уже полутора метров.
@@ -13,16 +16,18 @@ import { ROOM } from './config.js';
 const PI = Math.PI;
 const X = ROOM.x, Z = ROOM.z, H = ROOM.h;
 const flat = (geo) => geo.rotateX(-PI / 2);
-const lam = (p) => new THREE.MeshLambertMaterial(p);
-const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+// Свет в залах считается в вершинах (vlit.js), поэтому всё длиннее трети метра нарезано на клетки.
+const lam = vertexLit;
+const B = (w, h, d) => new THREE.BoxGeometry(w, h, d, cells(w), cells(h), cells(d));
+const plane = (w, h) => new THREE.PlaneGeometry(w, h, cells(w), cells(h));
 
 // Коробка комнаты: пол с текстурой, четыре стены (дальняя, ближняя, левая, правая), потолок, плинтус.
 function room(g, { floor, repeat, walls, ceiling, skirting }) {
   floor.wrapS = floor.wrapT = THREE.RepeatWrapping;
   floor.repeat.set(repeat[0], repeat[1]);
-  g.add(new THREE.Mesh(flat(new THREE.PlaneGeometry(X * 2, Z * 2)), lam({ map: floor })));
+  g.add(new THREE.Mesh(flat(plane(X * 2, Z * 2)), lam({ map: floor })));
   const wall = (w, h, color, x, y, z, ry, rx = 0) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lam({ color }));
+    const m = new THREE.Mesh(plane(w, h), lam({ color }));
     m.position.set(x, y, z);
     m.rotation.set(rx, ry, 0);
     g.add(m);
@@ -93,7 +98,7 @@ function sign(text, color, w, h) {
   return m;
 }
 
-const vc = () => new THREE.MeshLambertMaterial({ vertexColors: true });
+const vc = () => vertexLit({ vertexColors: true });
 
 // ================================================================== ПАБ
 
@@ -265,7 +270,7 @@ function buildLoft() {
   const lampGroup = lamp(g, { shade: 0x23252b, light: 0xfff4dc, intensity: 7 });
 
   // кирпичная кладка на левой стене
-  const brick = new THREE.Mesh(new THREE.PlaneGeometry(Z * 2, H), lam({
+  const brick = new THREE.Mesh(plane(Z * 2, H), lam({
     map: canvasTex(256, 128, (c) => {
       c.fillStyle = '#6e5a50';
       c.fillRect(0, 0, 256, 128);

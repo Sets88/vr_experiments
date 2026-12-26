@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { canvasTex, part, merge, rng } from '../../engine/js/util.js';
 import { TABLE, HL, HW, HEAD_Z, FOOT_Z } from './config.js';
 import { POCKETS, RAILS } from './physics.js';
+import { vertexLit, cells } from '../../engine/js/vlit.js';
 
 // Бильярдный стол. Игровое поле — вокруг начала координат, длинная сторона вдоль Z, сукно на высоте TABLE.H.
 // Борта и лузы строятся из той же геометрии, по которой считает физика (RAILS, POCKETS).
@@ -78,8 +79,8 @@ export function createTable() {
   // у плоскости после поворота v = 1 — дальний торец (-Z); с выключенным flipY верх холста — это v = 0
   tex.flipY = false;
   const bed = new THREE.Mesh(
-    new THREE.PlaneGeometry(X * 2, Z * 2).rotateX(-PI / 2),
-    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0 }),
+    new THREE.PlaneGeometry(X * 2, Z * 2, cells(X * 2, 0.08), cells(Z * 2, 0.08)).rotateX(-PI / 2),
+    vertexLit({ map: tex, haze: 0.022 }),
   );
   bed.position.y = H;
   g.add(bed);

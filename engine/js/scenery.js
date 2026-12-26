@@ -4,7 +4,11 @@ import { rng, glowTex } from './util.js';
 const PI = Math.PI;
 
 // Небесный купол с вертикальным градиентом: bottom → horizon → top.
-export function sky({ top, horizon, bottom, exp = 0.6 }) {
+// last — рисовать купол последним из непрозрачного, на дальней плоскости: шейдер неба считается только там, где
+// его видно, а не под всей сценой. Такой купол всегда стоит вокруг камеры: из большого города игрок выходил
+// за его край. Не годится, если на купол кладётся непрозрачное без записи глубины (stars,
+// луна): купол его закроет.
+export function sky({ top, horizon, bottom, exp = 0.6, last = false }) {
   const mesh = new THREE.Mesh(
     new THREE.SphereGeometry(950, 32, 16),
     new THREE.ShaderMaterial({
@@ -19,7 +23,7 @@ export function sky({ top, horizon, bottom, exp = 0.6 }) {
         varying vec3 vDir;
         void main() {
           vDir = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          ${last ? 'gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.0); gl_Position.z = gl_Position.w;' : 'gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);'}
         }`,
       fragmentShader: /* glsl */`
         uniform vec3 top; uniform vec3 horizon; uniform vec3 bottom; uniform float ex;
@@ -32,7 +36,7 @@ export function sky({ top, horizon, bottom, exp = 0.6 }) {
         }`,
     }),
   );
-  mesh.renderOrder = -10;
+  mesh.renderOrder = last ? 1000 : -10;
   mesh.frustumCulled = false;
   return mesh;
 }

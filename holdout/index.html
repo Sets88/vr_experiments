@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>VR Holdout — search a dead city by hand in WebXR</title>
+  <meta name="description" content="An experimental WebXR survival game: a city left to the machines, every house open to you. Pull drawers, open wardrobes, climb balconies and decide what fits in the bag.">
+  <meta name="theme-color" content="#0a0f1e">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../engine/css/base.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "../engine/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="crosshair" hidden></div>
+
+  <main id="overlay">
+    <div class="panel">
+      <header>
+        <nav><a class="all-games" href="../">← All games</a></nav>
+        <h1>VR <span>HOLDOUT</span></h1>
+        <p class="tagline">A dead city, a bag that fills too fast, and every door is yours to try</p>
+      </header>
+
+      <section>
+        <h2>Your run <span class="soft">· saved in this browser</span></h2>
+        <div class="world-row">
+          <p id="save-info" role="status">Building the city…</p>
+          <button type="button" id="btn-reset">Start over</button>
+        </div>
+      </section>
+
+      <section class="actions">
+        <button type="button" id="btn-vr" class="primary" disabled>Enter VR</button>
+        <button type="button" id="btn-desktop">Play on screen</button>
+      </section>
+      <p id="xr-note" role="status">Checking WebXR support…</p>
+
+      <section class="rules">
+        <div>
+          <h3>Stage 7 — “The Node”</h3>
+          <ul>
+            <li><b>The Hub</b> lies beyond the fourth avenue: the city centre, rebuilt by machines — black blocks with glowing seams, masts on the roofs, more patrols than cover. Class 4: <b>sentinels</b> and running <b>lancers</b>.</li>
+            <li><b>Rifle penetrators</b> are the only round that goes through; tungsten does a fifth. Hollis gives the pattern for two ingots of <b>machine steel</b> (assembly halls, or off the sentinels); relay depots keep some in a sealed store. A Hub shelter needs armour plating.</li>
+            <li><b>The Node</b> stands in the middle: a tower of eight floors, a guard on every other flat, <b>five cores</b> on five floors. While the <b>Hub director</b> stands on the plaza in front, a shield holds over the cores — take the director first.</li>
+            <li>Every broken core makes the Hub call for help: <b>three waves</b> from the streets. Walk away and the assault ends; broken cores stay broken.</li>
+            <li>The last core is the end of the story: the machines lose their orders, and PEOPLE tells what becomes of everyone you helped.</li>
+          </ul>
+          <h3>Stage 6 — “The far districts”</h3>
+          <ul>
+            <li><b>Two more avenues north.</b> The <b>Glass mile</b>: towers and empty plazas, banks and server halls. <b>Foundry row</b>: halls, depots and a brown smog. A card tells you which you have entered.</li>
+            <li><b>Class 2 and class 3.</b> Jacketed rounds barely scratch an enforcer — bring <b>cored</b> rounds; a hulk of Foundry row takes only <b>tungsten</b> rifle rounds. Their blueprints lie in the banks and server halls, and in the foundries.</li>
+            <li><b>Marksmen on the roofs:</b> a red line on you, and two seconds later the shot. Cross plazas along the walls. A <b>hulk</b> throws grenades that beep faster before they go — run, or shoot the launcher off its shoulder.</li>
+            <li><b>Smog.</b> Without a <b>respirator</b> and <b>filter cartridges</b> in the bag it eats your health. A filter lasts two hours; the next goes in by itself.</li>
+            <li><b>Forward shelters.</b> Hold up to four places. Out here a shelter is safe only with steel plating (Glass mile) or reinforced plating (Foundry row) on every shield and the door — carry the sheet metal from the Old market. You wake where you slept last. From inside one shelter, HOME takes you to another — the road takes game hours, and food and water go as on foot.</li>
+            <li><b>Directors.</b> Each far district has one in a guarded yard, red on the map. Nothing harms it while a node holds: shoot off the weapon, the sensor, then the power node on its back.</li>
+            <li>Two more survivors — the Glass mile and Foundry row — carry the story on.</li>
+          </ul>
+          <h3>Stage 3 — “The shelter”</h3>
+          <ul>
+            <li><b>Make a place your own.</b> Stand in an apartment, open the menu, <b>HOME</b>, and claim it. A yellow beam marks where the current task leads. The list there says what it lacks: no machines inside, a shield on every window, a bar on the door, a bed. When all four are done it is <b>SAFE</b>.</li>
+            <li><b>Build by hand.</b> Pick a thing on the <b>BUILD</b> tab, aim the frame at a window, the door or the floor, place it — then drive it home with a <b>hammer</b>. Hammering is loud. Furniture is boards: a hammer breaks it up slowly and bends the nails, a <b>crowbar</b> is twice as fast and saves them.</li>
+            <li><b>Windows are glass now.</b> Machines in the street see you through a bare window, and sentries shoot through it. They do not see through a shield — but a boarded room is dark: build a lamp.</li>
+            <li><b>Day and night.</b> A day lasts an hour, the night twenty minutes of it. Night is dark and the district is more alert. In a safe place, with the doors shut, the bed takes you to seven in the morning: health and strength come back and the game is saved. If you go down, you wake there.</li>
+            <li><b>Food, water, energy</b> drain slowly — a can and a bottle a day. Empty food or water never costs health, but takes your strength: no running, a wandering aim, weaker blows. Tired legs walk slower. Dirty water is boiled on a stove.</li>
+            <li><b>Crates, a workbench, a stove, a rain collector.</b> Benches use what lies in the bag and in the crates. The workbench makes knives, bats, bows, arrows and tools, and repairs them: <b>everything you swing wears out</b>. What you make comes out Common, Good, Excellent, Epic or Legendary — harder and longer-lasting with each grade; the Craftsman skill and the anvil raise the odds. A spare weapon goes into the bag (one cell) or a crate — from GEAR; when all weapon places are full, what you pick up goes into the bag.</li>
+            <li>A machine that chased you to your door will try to break it down. What it broke, a hammer and a few nails mend.</li>
+            <li><b>Something to fight for.</b> A cargo drone comes down a block away, marked by a blue beam: boards, nails and supplies under guard, a new one each morning after you take the last. A <b>spike trap</b> from the <b>BUILD</b> tab lies on any floor or ground and stalls a machine; a <b>nail club</b> and a <b>firebomb</b> are made by hand.</li>
+            <li><b>Less rummaging.</b> Most drawers and doors that hold something already stand open, opening the rest makes no noise, and a line under the task counts what is left in the place you stand in. The cache with the pistol is named by apartment and floor.</li>
+            <li>The streets are as before: patrols, drones, bushes that hide you.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Controls</h3>
+          <ul>
+            <li><b>In the headset:</b> left stick walks (press it in to run), right stick turns, <b>A</b> jumps; crouch by crouching. <b>Grip</b> next to a <b>yellow</b> handle takes it — then move your hand (what has no yellow handle does not open). Point an empty hand at a thing — near or across the room — and it lights up: <b>squeeze the grip and pull your hand back</b> — it flies <b>into your hand</b>. Let go of a held thing <b>behind your shoulder</b> to put it in the bag, anywhere else to drop it, on a swing to throw it. <b>Grip</b> on an edge above your waist holds you there: pull up hand over hand, let go near the top to climb over. <b>X</b> — the menu, in front of you (point either hand, pull the trigger). <b>Bring your left hand to your face and turn its back to you</b>, like looking at a watch — the map. <b>An empty hand at your forehead, and the trigger</b> — the flashlight. <b>Hold B</b> — the wheel of icons in front of the hand: <b>tilt the controller</b> towards what you want (you can keep walking), the middle says what it is; let go of B.</li>
+            <li><b>Weapons in the headset:</b> a knife or a bat hits as hard as you swing and knocks a machine back — a light one further; glass breaks only from a real blow. The pistol fires with the trigger; to reload, squeeze <b>grip</b> on the pistol hand to drop the magazine, reach behind your shoulder with the other hand and <b>grip</b> a new one, bring it to the bottom of the pistol grip — the slide closes by itself (after a jam, <b>grip</b> the slide and pull it back); a line at the top says the next step. The bow sits in the left hand: take an arrow <b>from behind your shoulder</b> with the right <b>grip</b>, bring it to the string, pull back and let go — dots show where it will fly. A thing to throw leaves the hand when you pull the trigger mid-swing.</li>
+            <li><b>Guns and locks:</b> long guns steady with the other hand <b>gripping</b> the fore-end, a pistol with the other hand <b>gripping</b> under the fist — both shoot tighter; a shotgun is pumped and a rifle bolt worked by that hand; shells and loose rounds come from behind the shoulder in one handful. With lockpicks in the bag, <b>grip</b> a locked handle and roll your wrist slowly — the controller buzzes over a pin, the <b>trigger</b> sets it. On screen: <kbd>F</kbd> on a locked door starts picking, <kbd>F</kbd> again when the mark stands on the pin; <kbd>R</kbd> also clears a jam.</li>
+            <li><b>Machines indoors and windows:</b> a machine that saw you go in follows — up the stairs and through shut doors; a warden blows a door with a charge that beeps first. A window is a way out: <b>hit</b> or shoot the glass, then <b>A</b> (Space) at the sill to climb through. Long drops hurt.</li>
+            <li><b>On screen:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, mouse to look, <kbd>Space</kbd> to jump, <kbd>Shift</kbd> to run, <kbd>C</kbd> to crouch, <kbd>Alt</kbd> to move slowly and quietly. <kbd>F</kbd> — open what is under the dot or take it. <kbd>E</kbd> or <kbd>Tab</kbd> — the menu; the map is in the corner. <kbd>Q</kbd> — flashlight. <kbd>Esc</kbd> — pause.</li>
+            <li><b>Weapons on screen:</b> <kbd>1</kbd>–<kbd>5</kbd> take a weapon in hand, <kbd>G</kbd> a thing to throw, <kbd>X</kbd> puts it away. The <b>left mouse button</b> strikes, shoots, draws the bow (hold and release) or winds up a throw; with empty hands it does what <kbd>F</kbd> does. <kbd>R</kbd> reloads, <kbd>H</kbd> treats wounds.</li>
+            <li><b>Building:</b> on screen <kbd>6</kbd> takes the hammer, <kbd>7</kbd> the crowbar, <kbd>B</kbd> repeats the last project, <kbd>T</kbd> takes the detonator (click sets off every charge), <kbd>N</kbd> eats or drinks what you need most, <kbd>X</kbd> drops a project; the left mouse button places and strikes, <kbd>F</kbd> uses a bed, a crate or a bench. In the headset the right hand aims a project and the <b>trigger</b> places it; the hammer and the crowbar hit when you swing them; <b>grip</b> on a bed, a crate or a bench uses it; tools, food and the last project are on the <b>B</b> wheel; <b>X</b> drops a project.</li>
+            <li><b>Climbing on screen:</b> jump at a wall holding <kbd>W</kbd> to catch an edge above you and hang. Hanging: <kbd>W</kbd> climbs over, <kbd>A</kbd>/<kbd>D</kbd> move along the edge, <kbd>C</kbd> lets go, <kbd>S</kbd> with <kbd>Space</kbd> pushes off.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer><a class="all-games" href="../">← All games</a></footer>
+    </div>
+  </main>
+
+  <script src="./js/boot.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

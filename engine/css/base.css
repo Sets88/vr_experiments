@@ -237,7 +237,27 @@ footer {
   color: var(--muted);
 }
 footer b { color: #ffe14d; font-size: 16px; }
-footer a { color: var(--muted); }
+footer .all-games { margin-right: 10px; }
+
+/* ---------- возврат к списку игр: сверху и внизу стартового экрана ---------- */
+
+.all-games {
+  display: inline-block;
+  padding: 11px 20px;
+  border-radius: 12px;
+  border: 2px solid var(--accent);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.all-games:hover { background: var(--accent); color: #04131f; }
+.all-games:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+header nav { margin-bottom: 14px; text-align: left; }
 
 /* ---------- призыв поставить звезду на GitHub ---------- */
 

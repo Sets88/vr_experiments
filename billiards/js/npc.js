@@ -83,7 +83,7 @@ export class Npc {
     this.root.visible = false;
     scene.add(this.root);
 
-    const std = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0 });
+    const std = (color) => new THREE.MeshLambertMaterial({ color });
     this.shirt = std(0x3fa7d6);
     const skin = std(SKIN), dark = std(0x22252c);
     const seg = new THREE.CylinderGeometry(1, 0.86, 1, 8).translate(0, 0.5, 0);
@@ -102,7 +102,7 @@ export class Npc {
       part(new THREE.SphereGeometry(0.013, 8, 6), { x: 0.038, y: 0.03, z: 0.096, color: 0x15161a }),
       part(new THREE.SphereGeometry(0.013, 8, 6), { x: -0.038, y: 0.03, z: 0.096, color: 0x15161a }),
       part(new THREE.CylinderGeometry(0.04, 0.045, 0.09, 8), { y: -0.11, color: SKIN }),
-    ]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
+    ]), new THREE.MeshLambertMaterial({ vertexColors: true }));
     this.head.position.y = SHOULDER + 0.17;
     this.torso.add(body, hips, this.head);
 

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>VR Saber — cut your way down the road in WebXR</title>
+  <meta name="description" content="An experimental WebXR sword game: a light sword that cuts exactly where it passed, blaster bolts to bat back, red-bladed knights who parry and strike, and five hundred metres of road to the far gate.">
+  <meta name="theme-color" content="#0a0f1e">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../engine/css/base.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "../engine/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="crosshair" hidden></div>
+  <div id="hint" hidden><kbd>1</kbd> sword · <kbd>2</kbd> knife · <kbd>3</kbd> bow · left button — strike / throw / draw · right button — block · <kbd>F</kbd> shove · <kbd>G</kbd> pull · <kbd>Esc</kbd> pause</div>
+
+  <main id="overlay">
+    <div class="panel">
+      <header>
+        <nav><a class="all-games" href="../">← All games</a></nav>
+        <h1>VR <span>SABER</span></h1>
+        <p class="tagline">Five hundred metres of road, and everyone on it is coming for you</p>
+      </header>
+
+      <a class="star-cta" href="https://github.com/Sets88/vr_experiments" target="_blank" rel="noopener">
+        <span class="star-cta-icon" aria-hidden="true">★</span>
+        <span class="star-cta-text">
+          <b>Enjoying the games? Star the project on GitHub!</b>
+          <small>It’s free and open source — a star takes a second and helps others find it.</small>
+        </span>
+        <span class="star-cta-btn">★ Star on GitHub</span>
+      </a>
+
+      <section>
+        <h2>Blade</h2>
+        <div id="color-cards"></div>
+      </section>
+
+      <section>
+        <h2>Belt <span class="soft">· in the headset</span></h2>
+        <div id="side-cards"></div>
+      </section>
+
+      <section>
+        <h2>Mouse sensitivity <span class="soft">· playing on screen</span></h2>
+        <div class="slider-row">
+          <input id="sens" type="range" step="0.1" value="1" aria-label="Mouse sensitivity">
+          <output id="sens-value" for="sens">×1.0</output>
+        </div>
+      </section>
+
+      <section class="actions">
+        <button type="button" id="btn-vr" class="primary" disabled>Enter VR</button>
+        <button type="button" id="btn-desktop">Play on screen</button>
+      </section>
+      <p id="xr-note" role="status">Checking WebXR support…</p>
+
+      <section class="rules">
+        <div>
+          <h3>Rules</h3>
+          <ul>
+            <li>You start at the near gate of a road 20 m wide and 500 m long. Walk it to the far gate. Squads come out of the haze towards you the whole way; the far gate stays sealed (red) until every one of them is down — killed or wounded — then turns green. Step through it and you are back at the start — on the next <b>loop</b>, with more of them.</li>
+            <li><b>Troopers</b> stop at a distance and shoot. They aim for your <b>helmet</b>, and only a bolt that reaches it hurts — one that misses your head flies on, through where your body is. Their bolts fly slowly: move your head out of the way, step aside, get behind a hut, a barricade or a stack of crates — or bat the bolt back with your sword. Hit it <b>dead on the blade</b> and it flies straight back at the one who fired; catch it off-centre and it glances away to that side.</li>
+            <li>On your other hip hang <b>throwing knives</b>. Take one, swing your arm and let go — it flies where your hand was going, and the faster the hand, the faster the knife; a throw that would pass close to an enemy bends into him. There is always another knife on the belt. A trooper far away sometimes sees it coming and jumps aside; a red-bladed knight knocks it out of the air if he has time.</li>
+            <li>A bolt you send back with the sword burns a hole straight through whoever it hits — and through a crate, a barricade or a hut wall — and flies on: you can see daylight through the hole.</li>
+            <li>The <b>bow</b> is quiet, fast and falls in an arc: troopers do not dodge arrows, and a knight only burns one out of the air if he has time to see it. You carry 24 arrows per loop.</li>
+            <li>The <b>light sword</b> <b>cuts exactly where it passed</b> — whatever it went clean through, from one edge to the other. Through the head, the body or a leg it kills, and the pieces fall where they were cut. A blade that only went in — a thrust, or a cut that stopped halfway — leaves a burnt hole and a slit, and the piece stays whole.</li>
+            <li>Through an <b>arm</b> the sword only takes the arm. The wounded one drops his weapon, goes down on his knees holding the stump and is out of the fight: he counts as beaten, and the gate opens without him.</li>
+            <li>Huts, barricades and crates can be <b>carved</b>: every pass of the blade stays in them as a cut, and a piece falls out as soon as the cuts around it meet — so you can lop off a corner, take a notch out of a crate, or cut yourself a door into a hut and walk in. The huts are hollow.</li>
+            <li><b>Runners</b> carry shock batons and are faster than you. They do not run onto your sword: they circle just out of its reach and work their way <b>behind you</b>, then one cries out, dashes in, swings and springs back to the circle. Keep turning to face them, step in and cut, knock one down with your free hand or put a knife in him. The baton only hurts if it reaches you — a step back and it misses.</li>
+            <li>Your <b>empty hand</b> can knock a trooper or a runner off his feet: swing it hard at him from close up — away from you to shove him, towards you to pull him in. He lands on the ground and is up again in a second; that second is yours. A knight will not be pushed.</li>
+            <li><b>Drones</b> arrive in small swarms and circle over your head, higher than the sword reaches. One at a time — the one you are looking towards — they hang still for a moment, the eye flares, and dive at your helmet: meet the diver with the blade, or step out of its line. The ones still circling take a knife or an arrow. They will not dive under a roof.</li>
+            <li>Three <b>gaps</b> cross the road from wall to wall, and over each run three sets of overhead bars. Put the sword away, reach up, <b>grip a bar</b> and go across hand over hand: while a hand holds, you hang, and you move by pulling against it. Let go with both hands over the gap and you fall — it costs health and puts you back on the edge. You can hang by one hand and fight with the other. Enemies jump the gaps at a run; one you shove into a gap stays there.</li>
+            <li>Past the first gap a <b>wall</b> closes the road from side to side. Three ladders of rungs run up it: grip a rung, pull yourself up, take the next one with the other hand. At the top the ladder rails turn into handrails — pull yourself over them onto the platform, or just let go near the top and you scramble up. From the far edge three <b>cables</b> run down to the road: grip a handle and it carries you down over the heads of whoever waits below — your other hand is free for the sword or a knife. Let go on the way, or step off the platform, and you fall: the higher, the more it costs. Nothing gets through the wall — not a bolt, not a blade — but enemies climb over it to reach you.</li>
+            <li><b>Knights</b> carry red swords — one blade, or a staff with two. A knight keeps his blade between your sword and his body. If your blade meets his, it <b>stops there</b> and will not go on, wherever your hand goes: <b>pull it back</b> to free it and strike again from somewhere else — faster than he can move his guard. Keep pressing on his blade and he throws it off: your blade goes out for a moment, and his strike follows at once. Swinging wildly gets you cut.</li>
+            <li>A knight strikes from one of four sides: at your left shoulder, your left hip, your right shoulder, your right hip. He strikes when you give him a quiet moment, and half a second before, an amber <b>hologram of his blade</b> hangs in the air where the cut will come. Put your sword there — his blade stops on yours, he staggers, and for a moment he cannot guard: that is the time to cut him — or step out of the way. A staff strikes twice in a row, from opposite sides.</li>
+            <li>Your health comes back when nobody has hit you for a few seconds. If it runs out, the road starts over on the same loop.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Controls</h3>
+          <ul>
+            <li><b>In the headset:</b> left stick walks, right stick turns. The sword hangs on one hip, the knives on the other, the bow is on your back. Put a hand on the thing — the controller ticks — and <b>squeeze the grip</b>: it is in your hand for as long as you hold the grip, and goes back to its place when you let go. Either hand takes anything. A knife is <b>thrown</b>: let go of the grip in mid-swing. Let go with a still hand and it just goes back on the belt.</li>
+            <li><b>Shoving and climbing in the headset:</b> a fast swing of an empty hand next to an enemy knocks him down — no button. Over a gap, squeeze the grip with a hand at a bar to hold on; pull the hand towards you to move forward, take the next bar with the other hand. The wall is climbed the same way, pulling the hand down; a cable handle is simply held.</li>
+            <li><b>The bow in the headset:</b> reach over your shoulder and squeeze to take it. With the other hand reach over your shoulder again and squeeze (grip or trigger) for an arrow, bring it to the string — it nocks — pull back and let go.</li>
+            <li><b>On screen:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, mouse to look, <kbd>Shift</kbd> to walk slowly, <kbd>C</kbd> to crouch. <kbd>1</kbd> sword, <kbd>2</kbd> knife, <kbd>3</kbd> bow; the same key again puts it away. With the knife the left button throws it at the crosshair. <kbd>F</kbd> shoves whoever stands right in front of you, <kbd>G</kbd> pulls him in. Over a gap, walk under a set of bars: you hang from them and cross slowly; step out from under them and you fall. At the wall, walk into a ladder to climb it, and on top walk into a cable handle to ride down. With the sword the left button strikes — the cut goes the way the mouse was moving — and the right button holds a block: it stops the bolts that come near the crosshair (dead on the crosshair sends them back) and meets a knight's strike when you face him. With the bow hold the left button to draw and release to shoot. <kbd>Esc</kbd> pauses.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer><a class="all-games" href="../">← All games</a> Best loop: <b id="best">0</b></footer>
+    </div>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

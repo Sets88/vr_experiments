@@ -1,6 +1,9 @@
 import * as THREE from 'three';
+import { createXrMask } from './xrmask.js';
 import { readXrOptions, startSession, createXrDiag } from './xrdiag.js';
 import { createXrAa } from './xraa.js';
+import { createXrTrim } from './xrtrim.js';
+import { uploadEarly } from './util.js';
 
 // Каркас WebXR-игры: рендерер, сцена, «тело» игрока (rig) с камерой, два контроллера,
 // вход в шлем / игра на экране / пауза, стартовый оверлей и главный цикл.
@@ -41,7 +44,20 @@ import { createXrAa } from './xraa.js';
 export function makeStore(prefix) {
   return {
     get(k, d) { try { return localStorage.getItem(prefix + k) ?? d; } catch { return d; } },
-    set(k, v) { try { localStorage.setItem(prefix + k, v); } catch { /* приватный режим */ } },
+    // false — запись не прошла: хранилище переполнено или закрыто (приватный режим)
+    set(k, v) { try { localStorage.setItem(prefix + k, v); return true; } catch { return false; } },
+    // Предел localStorage в Chromium: столько знаков (ключи и значения вместе) на весь сайт, на все игры разом.
+    // Проверено заполнением: 5 242 879 знаков входит, на один больше — нет.
+    limit: 5242880,
+    // Сколько знаков занято на сайте сейчас. Читает всё хранилище целиком — не для каждого кадра. skip — свой
+    // ключ, значение которого не считать (и не читать: большое сохранение, длина которого и так известна).
+    used(skip = null) {
+      try {
+        let n = 0;
+        for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); n += key.length + (key === prefix + skip ? 0 : localStorage.getItem(key)?.length || 0); }
+        return n;
+      } catch { return 0; }
+    },
     del(k) { try { localStorage.removeItem(prefix + k); } catch { /* приватный режим */ } },
   };
 }
@@ -69,10 +85,12 @@ export function createApp({
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.xr.enabled = true;
   if (xrOpt.fov !== null) renderer.xr.setFoveation(xrOpt.fov);
+  const xrTrim = createXrTrim({ renderer, on: xrOpt.trim });
   const xrAa = createXrAa({ renderer, before: vrButton?.closest('section') || note });
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x000000);
+  const xrMask = createXrMask({ scene, on: xrOpt.mask, remark: (text) => xrDiag.remark(text) });
 
   // rig — «тело» игрока. В VR камера и контроллеры двигаются внутри него (поза в комнате),
   // а сам rig игра двигает и поворачивает по миру.
@@ -120,7 +138,7 @@ export function createApp({
   blank.background = new THREE.Color(0x10243c);
 
   const app = {
-    renderer, scene, rig, camera, controllers, grips, state, hooks, eye, fov, stats, xrDiag, xrAa,
+    renderer, scene, rig, camera, controllers, grips, state, hooks, eye, fov, stats, xrDiag, xrAa, xrMask,
     now: 0,
 
     showOverlay(show) {
@@ -144,9 +162,11 @@ export function createApp({
       let session = null;
       try {
         session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
+        xrMask.attach(session);
         await startSession(renderer, session, xrOpt, xrDiag, xrAa.samples > 0);
       } catch (err) {
         session?.end().catch(() => {});   // сессия открылась, а слой не создался — не оставлять её висеть
+        xrMask.end();
         if (note) note.textContent = T.vrFailed(err.message);
       }
     },
@@ -232,6 +252,9 @@ export function createApp({
     state.mode = 'vr';
     state.paused = false;
     const session = renderer.xr.getSession();
+    // three на входе растягивает холст страницы до размера буфера шлема, а у холста свои сэмплы и глубина — сотни мегабайт,
+    // в которые никто не рисует. Размер рендерера остаётся прежним (от него считаются точки), на выходе three холст вернёт.
+    canvas.width = canvas.height = 1;
     session.addEventListener('visibilitychange', () => {
       state.paused = session.visibilityState !== 'visible'; // системное меню шлема
     });
@@ -243,6 +266,7 @@ export function createApp({
 
   renderer.xr.addEventListener('sessionend', () => {
     pace = null;
+    xrMask.end();
     xrDiag.end();
     stats.target = 0;
     state.mode = 'none';
@@ -372,8 +396,10 @@ export function createApp({
     hooks.frame?.(dt, app.now);
     if (!render) return;
     const vr = state.mode === 'vr';
+    uploadEarly(renderer);
+    if (vr) xrDiag.before();
     renderer.render(vr && xrOpt.empty ? blank : scene, camera);
-    if (vr) xrDiag.frame();
+    if (vr) { xrTrim.after(); xrDiag.frame(); }
 
     if (vr && !pace && sN < gaps.length) gaps[sN] = raw;
     sN++;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rng, canvasTex, glowTex, part, merge, instanced, boxUV, smoothstep, fbm2 } from '../../engine/js/util.js';
-import { sky, stars, glow } from '../../engine/js/scenery.js';
+import { sky as skyDome, stars as starDots, glow } from '../../engine/js/scenery.js';
 import { makeEarth } from './earth.js';
 
 // Соглашение для всех сеттингов: игрок стоит в (0, 0, 0) и смотрит в -Z, земля — y = 0,
@@ -13,6 +13,35 @@ const flat = (geo) => geo.rotateX(-PI / 2);
 // Материал «наклейки» на земле (дорожки, разметка) без z-fighting.
 const decal = (params, Mat = THREE.MeshLambertMaterial) =>
   new Mat({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...params });
+
+// Порядок отрисовки непрозрачного (renderOrder): предметы — 0, земля под ними — GROUND, купол неба — после всего,
+// звёзды — поверх купола. Так пиксели земли и неба, которые всё равно заслонены, отбрасываются по глубине,
+// а не закрашиваются дважды.
+const GROUND = 5, SKY = 10;
+const late = (m, order) => { m.renderOrder = order; return m; };
+const sky = (o) => late(skyDome(o), SKY);
+const stars = (...a) => late(starDots(...a), SKY + 1);
+
+// Ближние экземпляры — первыми: игрок стоит в начале координат, и дальние, которые они заслоняют, отбрасываются.
+const nearFirst = (items) => items.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+
+// Большая сетка — n × n кусками с общими вершинами: в поле зрения попадает лишь часть.
+function tiles(geo, segs, mat, n = 3) {
+  const g = new THREE.Group(), idx = geo.index.array, pos = geo.attributes.position, v = new THREE.Vector3();
+  for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
+    const list = [], box = new THREE.Box3();
+    const r0 = Math.floor((a * segs) / n), r1 = Math.floor(((a + 1) * segs) / n), c0 = Math.floor((b * segs) / n), c1 = Math.floor(((b + 1) * segs) / n);
+    for (let r = r0; r < r1; r++) for (let k = (r * segs + c0) * 6; k < (r * segs + c1) * 6; k++) list.push(idx[k]);
+    for (const i of list) box.expandByPoint(v.fromBufferAttribute(pos, i));
+    const t = new THREE.BufferGeometry();
+    for (const k in geo.attributes) t.setAttribute(k, geo.attributes[k]);
+    t.setIndex(new THREE.BufferAttribute(new Uint16Array(list), 1));
+    t.boundingBox = box;
+    t.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    g.add(late(new THREE.Mesh(t, mat), GROUND));
+  }
+  return g;
+}
 
 function speckle(base, colors, n, size = 256, dot = 3) {
   return (c) => {
@@ -61,17 +90,19 @@ function buildPark() {
 
   // газон
   const grass = canvasTex(256, 256, speckle('#4f9b3f', ['#5aa848', '#468f38', '#62b04e', '#3f8433'], 2600), { repeat: [220, 220] });
-  g.add(new THREE.Mesh(flat(new THREE.CircleGeometry(620, 64)), lambert({ map: grass })));
+  g.add(late(new THREE.Mesh(flat(new THREE.CircleGeometry(620, 64)), lambert({ map: grass })), GROUND));
 
   // аллея, площадки
   const sand = canvasTex(256, 256, speckle('#d9c39a', ['#cdb68a', '#e3d0aa', '#c4ab7e'], 2200), { repeat: [3, 36] });
   const path = new THREE.Mesh(flat(new THREE.PlaneGeometry(6, 76)), decal({ map: sand }));
   path.position.set(0, 0.02, -28);
+  path.renderOrder = GROUND - 1;
   g.add(path);
   const sand2 = canvasTex(256, 256, speckle('#d9c39a', ['#cdb68a', '#e3d0aa', '#c4ab7e'], 2200), { repeat: [6, 6] });
   for (const [z, r] of [[0, 5.5], [-76, 13]]) {
     const plaza = new THREE.Mesh(flat(new THREE.CircleGeometry(r, 40)), decal({ map: sand2 }));
     plaza.position.set(0, 0.025, z);
+    plaza.renderOrder = GROUND - 1;
     g.add(plaza);
   }
   const curb = merge([-1, 1].map((s) => part(new THREE.BoxGeometry(0.2, 0.14, 60), { x: s * 3.1, y: 0.07, z: -34, color: 0xb7b2a6 })));
@@ -102,7 +133,7 @@ function buildPark() {
     if (Math.abs(x) < 9 || Math.hypot(x, z + 76) < 17 || Math.hypot((x + 24) / 1.5, z + 30) < 11) continue;
     (R() < 0.4 ? pineItems : leafyItems).push({ x, z, s: 0.9 + R() * 1.1, ry: R() * 6, color: tint() });
   }
-  g.add(instanced(leafy, vc, leafyItems), instanced(pine, vc, pineItems));
+  g.add(instanced(leafy, vc, nearFirst(leafyItems)), instanced(pine, vc, nearFirst(pineItems)));
 
   // кусты и цветы
   const bushes = [], flowers = [];
@@ -116,7 +147,7 @@ function buildPark() {
     const cx = (R() < 0.5 ? -1 : 1) * (3.6 + R() * 4), cz = 4 - R() * 62, color = petals[(R() * petals.length) | 0];
     for (let i = 0; i < 16; i++) flowers.push({ x: cx + (R() - 0.5) * 1.6, y: 0.14, z: cz + (R() - 0.5) * 1.6, s: 0.7 + R() * 0.7, color });
   }
-  g.add(instanced(new THREE.IcosahedronGeometry(1, 1), lambert({ flatShading: true }), bushes));
+  g.add(instanced(new THREE.IcosahedronGeometry(1, 1), lambert({ flatShading: true }), nearFirst(bushes)));
   g.add(instanced(new THREE.IcosahedronGeometry(0.09, 0), lambert({ flatShading: true }), flowers));
 
   // фонари и скамейки вдоль аллеи
@@ -272,8 +303,9 @@ function buildCity() {
   const asphalt = canvasTex(256, 256, speckle('#2a2c33', ['#30333b', '#24262c', '#353841'], 3000), { repeat: [3, 140] });
   const road = new THREE.Mesh(flat(new THREE.PlaneGeometry(10, 480)), new THREE.MeshLambertMaterial({ map: asphalt }));
   road.position.z = -170;
+  road.renderOrder = GROUND - 1;
   g.add(road);
-  g.add(new THREE.Mesh(flat(new THREE.PlaneGeometry(900, 900)).translate(0, -0.05, -100), new THREE.MeshLambertMaterial({ color: 0x1c1d24 })));
+  g.add(late(new THREE.Mesh(flat(new THREE.PlaneGeometry(900, 900)).translate(0, -0.05, -100), new THREE.MeshLambertMaterial({ color: 0x1c1d24 })), GROUND));
   g.add(new THREE.Mesh(merge([-1, 1].map((s) => part(new THREE.BoxGeometry(4.5, 0.18, 480), { x: s * 7.25, y: 0.09, z: -170, color: 0x70757f }))), vc));
   const marks = [];
   for (let z = 60; z > -400; z -= 6) if (z > 4 || z < -10) marks.push({ x: 0, y: 0.012, z, sz: 2.4, sx: 0.16 });
@@ -306,8 +338,8 @@ function buildCity() {
     addBuilding(x + R() * 6, 62, 22, 20 + R() * 30, 20);
   }
   variants.forEach((v, i) => {
-    g.add(new THREE.Mesh(merge(bparts[i]), new THREE.MeshStandardMaterial({
-      map: v.map, emissiveMap: v.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.15, roughness: 0.85,
+    g.add(new THREE.Mesh(merge(bparts[i]), new THREE.MeshLambertMaterial({
+      map: v.map, emissiveMap: v.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.15,
     })));
   });
 
@@ -474,10 +506,10 @@ function buildMoon() {
       c.beginPath(); c.arc(x, y, r, 3.6, 6.2); c.stroke();
     }
   }, { repeat: [1, 1], aniso: 8 });
-  g.add(new THREE.Mesh(
-    terrain(620, 190, height, tone, 7),
-    new THREE.MeshStandardMaterial({ map: regolith, vertexColors: true, roughness: 1, metalness: 0 }),
-  ));
+  // чуть светлее единицы: прежний шероховатый MeshStandardMaterial добавлял к цвету грунта слабый белёсый отсвет
+  const soil = new THREE.MeshLambertMaterial({ map: regolith, vertexColors: true });
+  soil.color.setRGB(1.055, 1.055, 1.055);
+  g.add(tiles(terrain(620, 190, height, tone, 7), 190, soil));
 
   // камни
   const rocks = [];
@@ -487,7 +519,7 @@ function buildMoon() {
     const s = 0.12 + R() * R() * 1.5;
     rocks.push({ x, y: height(x, z) + s * 0.25, z, sx: s * (0.7 + R() * 0.7), sy: s * (0.5 + R() * 0.5), sz: s * (0.7 + R() * 0.7), rx: R() * 6, ry: R() * 6, color: new THREE.Color().setHSL(0, 0, 0.45 + R() * 0.3).getHex() });
   }
-  g.add(instanced(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), rocks));
+  g.add(instanced(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), rocks));
 
   // сглаженные лунные горы на горизонте
   const hills = [];
@@ -495,7 +527,7 @@ function buildMoon() {
     const a = (i / 9) * PI * 2 + R() * 0.5, d = 170 + R() * 60;
     hills.push({ x: Math.cos(a) * d, y: -d * d / 24000 - 4, z: Math.sin(a) * d, sx: 50 + R() * 50, sy: 12 + R() * 18, sz: 40 + R() * 40, ry: R() * 3, color: 0x8e8e92 });
   }
-  g.add(instanced(new THREE.IcosahedronGeometry(1, 3), new THREE.MeshStandardMaterial({ roughness: 1 }), hills));
+  g.add(instanced(new THREE.IcosahedronGeometry(1, 3), new THREE.MeshLambertMaterial(), hills));
 
   // Земля над горизонтом
   const earth = makeEarth(62, sunDir);
@@ -585,12 +617,13 @@ function buildDesert() {
     c[0] = 0.86 * v; c[1] = 0.63 * v; c[2] = 0.4 * v;
   };
   const sandTex = canvasTex(256, 256, speckle('#f2e6d4', ['#e6d6be', '#fff4e2', '#dccab0'], 3600, 256, 2), { repeat: [1, 1] });
-  g.add(new THREE.Mesh(terrain(1500, 150, height, tone, 9), new THREE.MeshLambertMaterial({ map: sandTex, vertexColors: true })));
+  g.add(tiles(terrain(1500, 150, height, tone, 9), 150, new THREE.MeshLambertMaterial({ map: sandTex, vertexColors: true })));
 
   // старое шоссе
   const asphalt = canvasTex(256, 256, speckle('#3b3733', ['#44403b', '#33302c', '#4a453f'], 3000), { repeat: [2, 260] });
   const road = new THREE.Mesh(flat(new THREE.PlaneGeometry(7.6, 1100)), decal({ map: asphalt }));
   road.position.set(0, 0.02, -420);
+  road.renderOrder = GROUND - 1;
   g.add(road);
   const marks = [];
   for (let z = 60; z > -700; z -= 9) marks.push({ x: 0, y: 0.03, z, sx: 0.16, sz: 3.2, color: 0xe0b020 });
@@ -731,7 +764,7 @@ function buildNeon() {
         #include <colorspace_fragment>
       }`,
   });
-  g.add(new THREE.Mesh(flat(new THREE.PlaneGeometry(1800, 1800)), gridMat));
+  g.add(late(new THREE.Mesh(flat(new THREE.PlaneGeometry(1800, 1800)), gridMat), GROUND));
 
   // каркасные горы по бокам
   const fillMat = new THREE.MeshBasicMaterial({ color: 0x0b0220, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });

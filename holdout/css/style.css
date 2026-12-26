@@ -1,0 +1,36 @@
+/* Только для Holdout; базовые стили — в ../engine/css/base.css */
+
+:root { --accent: #e8b454; }
+h1 span { text-shadow: 0 0 28px rgba(232, 180, 84, 0.45); }
+
+/* прицел всегда в центре экрана: обзор — захваченной мышью */
+#crosshair { left: 50%; top: 50%; }
+#crosshair::before { width: 14px; height: 14px; border-width: 1.5px; }
+#crosshair::after { background: #ffffff; }
+/* попадание по машине: прицел на миг становится оранжевым крестом побольше */
+#crosshair.hit::before { width: 22px; height: 22px; border-color: #ffb040; transform: translate(-50%, -50%) rotate(45deg); }
+#crosshair.hit::after { background: #ffb040; }
+
+.world-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px 10px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.world-row p { flex: 1; margin: 0; font-size: 14px; line-height: 1.35; }
+.world-row button {
+  flex: none;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.world-row button:hover { filter: brightness(1.2); }
+.world-row button.danger { border-color: #ff7a66; background: rgba(255, 90, 74, 0.22); }
+h2 .soft { letter-spacing: 0.04em; text-transform: none; font-weight: 400; }

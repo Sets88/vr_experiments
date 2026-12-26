@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Holdout — icons</title>
+  <style>html, body { margin: 0; background: #1d2126; } canvas { display: block; }</style>
+  <script type="importmap">
+    { "imports": { "three": "../../engine/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+<script type="module">
+// Все значки вещей одним листом, с подписями — проверить, что каждую вещь видно и узнать. Открыть с сервера в
+// корне репозитория: /holdout/test/icons.html
+import { ITEMS, itemName } from '../js/items.js';
+import { iconOf } from '../js/icons.js';
+const ids = [...Object.keys(ITEMS), 'key:a1', 'key:b7', 'code:1234', 'bp:xbow', 'bp:blade'], C = 10, W = 150;
+const cv = document.createElement('canvas'); cv.width = C * W; cv.height = Math.ceil(ids.length / C) * (W + 10);
+document.body.appendChild(cv);
+const ctx = cv.getContext('2d');
+ids.forEach((id, i) => {
+  const x = (i % C) * W, y = Math.floor(i / C) * (W + 10);
+  ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(x + 4, y + 4, W - 8, W + 2);
+  ctx.drawImage(iconOf(id), x + 11, y + 6, 128, 128);
+  ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ITEMS[id] ? ITEMS[id].name : itemName(id), x + W / 2, y + W, W - 8);
+});
+window.done = true;
+</script>
+</body>
+</html>

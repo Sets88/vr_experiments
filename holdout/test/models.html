@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Holdout — models</title>
+  <style>html, body { margin: 0; background: #22262b; } canvas { display: block; }</style>
+  <script type="importmap">
+    { "imports": { "three": "../../engine/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+<script type="module">
+// Стенд моделей оружия: каждое — сбоку и в три четверти, тем же BoxBatch, что в игре. ?only=pistol — одно
+// крупно; ?laid — как лежит на полу. Открыть с сервера в корне репозитория: /holdout/test/models.html
+import * as THREE from 'three';
+import { BoxBatch, compile } from '../../engine/js/batch.js';
+import { GUNS, MELEE, XBOW, laid } from '../js/arsenal.js';
+import { BEVEL_DYN, BEVEL_SEG } from '../js/consts.js';
+
+const q = new URLSearchParams(location.search), only = q.get('only'), lay = q.has('laid');
+const W = 1600, H = only ? 900 : 1500;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+document.body.appendChild(renderer.domElement);
+renderer.setScissorTest(true);
+const scene = new THREE.Scene();
+scene.add(new THREE.AmbientLight(0xffffff, Math.PI * 0.62));
+const sun = new THREE.DirectionalLight(0xffffff, Math.PI * 0.5); sun.position.set(0.42, 0.8, 0.43); scene.add(sun);
+const lit = new BoxBatch(scene, 4000, { round: 600, bevel: BEVEL_DYN, seg: BEVEL_SEG, smooth: 1.34 });
+
+const I = new THREE.Matrix4().elements;
+const items = [];
+for (const [id, g] of Object.entries(GUNS)) items.push({ id, parts: [g.body, g.slide, g.mag && g.mag.map((b) => b), g.cyl], g });
+items.push({ id: 'xbow', parts: [XBOW.body] });
+for (const [id, m] of Object.entries(MELEE)) items.push({ id, parts: [m.boxes], melee: true });
+const list = only ? items.filter((x) => x.id === only) : items;
+const _m = new THREE.Matrix4(), _r = new THREE.Matrix4();
+
+function draw(it) {
+  lit.begin();
+  const g = it.g;
+  for (const [j, p] of it.parts.entries()) {
+    if (!p || !p.length) continue;
+    let L = p;
+    if (lay) L = laid(p);
+    const C = compile(L);
+    _m.identity();
+    if (!lay && g && j === 2 && g.magAt) _m.makeTranslation(g.magAt[0], g.magAt[1], g.magAt[2]).multiply(_r.makeRotationX(g.magTilt || 0));
+    if (!lay && g && j === 3 && g.cylAt) _m.makeTranslation(g.cylAt[0], g.cylAt[1], g.cylAt[2]);
+    lit.boxes(_m.elements, C, 1);
+  }
+  if (!lay && g) for (const k of ['trigger', 'hammer']) if (g[k]) { const t = g[k]; _m.makeTranslation(t.at[0], t.at[1], t.at[2]); lit.boxes(_m.elements, compile(t.boxes), 1); }
+  lit.end();
+}
+
+const cols = only ? 2 : 4, cw = W / cols;
+const rows = only ? 1 : Math.ceil(list.length * 2 / cols), ch = H / rows;
+let k = 0;
+for (const it of list) {
+  draw(it);
+  const box = new THREE.Box3();
+  for (const p of it.parts) if (p) for (const b of (lay ? laid(p) : p)) box.expandByPoint(new THREE.Vector3(b[0] - b[3] / 2, b[1] - b[4] / 2, b[2] - b[5] / 2)).expandByPoint(new THREE.Vector3(b[0] + b[3] / 2, b[1] + b[4] / 2, b[2] + b[5] / 2));
+  const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
+  for (const view of [0, 1]) {
+    const x = (k % cols) * cw, y = H - (Math.floor(k / cols) + 1) * ch;
+    const cam = new THREE.PerspectiveCamera(20, cw / ch, 0.01, 20);
+    // расстояние — чтобы шар вокруг модели влез и по высоте, и по ширине клетки
+    const fov = Math.min(20, 2 * Math.atan(Math.tan(10 * Math.PI / 180) * cw / ch) * 180 / Math.PI) * Math.PI / 180;
+    const d = size / 2 / Math.sin(fov / 2) * 0.9;
+    if (lay) cam.position.set(c.x + (view ? d * 0.5 : 0), c.y + d * (view ? 0.6 : 1), c.z + d * (view ? 0.6 : 0.01));
+    else if (it.melee) cam.position.set(c.x + (view ? d * 0.7 : d), c.y + (view ? d * 0.2 : 0), c.z + (view ? -d * 0.7 : 0));
+    else if (view === 0) cam.position.set(c.x + d, c.y, c.z);
+    else cam.position.set(c.x + d * 0.6, c.y + d * 0.35, c.z - d * 0.6);
+    if (it.melee && !lay) cam.up.set(0, 0, -1);
+    cam.lookAt(c);
+    renderer.setViewport(x, y, cw, ch); renderer.setScissor(x, y, cw, ch);
+    renderer.setClearColor(view ? 0x2b3036 : 0x262a2f);
+    renderer.clear();
+    renderer.render(scene, cam);
+    k++;
+  }
+}
+window.done = true;
+</script>
+</body>
+</html>

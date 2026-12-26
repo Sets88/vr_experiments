@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { early } from './util.js';
 
 const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
@@ -20,12 +21,11 @@ export class Fx {
     this._dummy = new THREE.Object3D();
     this._dummy.scale.setScalar(0);
     this._dummy.updateMatrix();
-    const white = new THREE.Color(1, 1, 1);
-    for (let i = 0; i < this.N; i++) {
-      this.parts.push({ life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, s: 1 });
-      this.pm.setMatrixAt(i, this._dummy.matrix);
-      this.pm.setColorAt(i, white);
-    }
+    // живые частицы пишутся в начало буферов подряд (update): рисуются и уходят в видеокарту только они
+    this.pm.setColorAt(0, new THREE.Color(1, 1, 1));
+    this.pm.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    this.pm.count = 0;
+    for (let i = 0; i < this.N; i++) this.parts.push({ life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, s: 1, r: 1, g: 1, b: 1 });
     this.cursor = 0;
     this.alive = 0;
     this.pm.visible = false; // рисуется, только пока есть живые частицы
@@ -61,6 +61,7 @@ export class Fx {
       sp.visible = false;
       sp.renderOrder = 50;
       scene.add(sp);
+      early(tex, sp);
       this.popups.push({ sp, canvas, ctx: canvas.getContext('2d'), tex, life: 0, max: 1, h: 0.4 });
     }
     this.popupI = 0;
@@ -97,11 +98,32 @@ export class Fx {
       p.max = p.life = 0.45 + Math.random() * 0.55;
       p.rx = Math.random() * 6; p.ry = Math.random() * 6;
       p.s = size * (0.6 + Math.random() * 0.9);
-      this.pm.setColorAt(this.cursor, this._c);
+      p.r = this._c.r; p.g = this._c.g; p.b = this._c.b;
       this.cursor = (this.cursor + 1) % this.N;
     }
-    this.pm.instanceColor.needsUpdate = true;
-    this.pm.visible = true;
+  }
+
+  // Сноп частиц: как burst, но летят в сторону (dx, dy, dz); spread — разброс (0 — строго туда, 1 — почти во все
+  // стороны). Осколки из-под кирки, щепа из-под топора.
+  spray(pos, dx, dy, dz, color, count = 8, speed = 4, size = 1, spread = 0.6) {
+    this._c.set(color);
+    const l = Math.hypot(dx, dy, dz) || 1;
+    dx /= l; dy /= l; dz /= l;
+    for (let i = 0; i < count; i++) {
+      const p = this.parts[this.cursor];
+      if (p.life <= 0) this.alive++;
+      const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u);
+      let vx = dx + r * Math.cos(a) * spread, vy = dy + u * spread, vz = dz + r * Math.sin(a) * spread;
+      const n = Math.hypot(vx, vy, vz) || 1, v = speed * (0.4 + Math.random() * 0.6);
+      vx /= n; vy /= n; vz /= n;
+      p.x = pos.x; p.y = pos.y; p.z = pos.z;
+      p.vx = vx * v; p.vy = vy * v + speed * 0.15; p.vz = vz * v;
+      p.max = p.life = 0.35 + Math.random() * 0.5;
+      p.rx = Math.random() * 6; p.ry = Math.random() * 6;
+      p.s = size * (0.6 + Math.random() * 0.9);
+      p.r = this._c.r; p.g = this._c.g; p.b = this._c.b;
+      this.cursor = (this.cursor + 1) % this.N;
+    }
   }
 
   tracer(from, to) {
@@ -154,19 +176,13 @@ export class Fx {
 
   update(dt) {
     if (this.alive > 0) {
-      const d = this._dummy;
+      const d = this._dummy, col = this.pm.instanceColor;
       let alive = 0;
       for (let i = 0; i < this.N; i++) {
         const p = this.parts[i];
         if (p.life <= 0) continue;
         p.life -= dt;
-        if (p.life <= 0) {
-          d.scale.setScalar(0);
-          d.updateMatrix();
-          this.pm.setMatrixAt(i, d.matrix);
-          continue;
-        }
-        alive++;
+        if (p.life <= 0) continue;
         p.vy -= this.gravity * dt;
         const damp = 1 - dt * 1.2;
         p.vx *= damp; p.vz *= damp;
@@ -177,11 +193,12 @@ export class Fx {
         d.rotation.set(p.rx, p.ry, 0);
         d.scale.setScalar(p.s * Math.min(1, (p.life / p.max) * 1.6));
         d.updateMatrix();
-        this.pm.setMatrixAt(i, d.matrix);
+        this.pm.setMatrixAt(alive, d.matrix);
+        col.setXYZ(alive++, p.r, p.g, p.b);
       }
-      this.alive = alive;
-      this.pm.instanceMatrix.needsUpdate = true;
+      this.alive = this.pm.count = alive;
       this.pm.visible = alive > 0;
+      for (const a of [this.pm.instanceMatrix, col]) { a.clearUpdateRanges(); a.addUpdateRange(0, alive * a.itemSize); a.needsUpdate = alive > 0; }
     }
 
     for (const t of this.tracers) {

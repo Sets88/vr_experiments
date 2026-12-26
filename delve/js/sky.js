@@ -27,6 +27,7 @@ export class Sky {
     this.group = new THREE.Group();
     scene.add(this.group);
     this.dome = skyDome({ top: 0x3a86d8, horizon: 0xb5d8f5, bottom: 0x6f8fa8 });
+    this.dome.renderOrder = 10;   // после блоков: закрашивается только то небо, что видно (звёзды и солнце прозрачные — они и так позже)
     this.stars = stars(900, 77, { minY: -0.05, size: 1.6 });
     this.stars.material.transparent = true;
     this.sun = glow(0xfff2c0, 230, 0, 0, 0);
