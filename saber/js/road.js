@@ -3,7 +3,7 @@ import { rng, canvasTex, part, merge } from '../../engine/js/util.js';
 import { sky, glow } from '../../engine/js/scenery.js';
 import { rayBox } from '../../engine/js/hit.js';
 import { CFG } from './config.js';
-import { box, clipSeg, bounds, split, verts, inside } from './cut.js';
+import { box, clipSeg, bounds, split, verts, inside } from '../../engine/js/cut.js';
 import { Body, cleave } from './ragdoll.js';
 import { lin } from './people.js';
 

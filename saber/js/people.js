@@ -1,5 +1,5 @@
 import { mat, joint, basis, tp, td, itp } from './mat.js';
-import { box, oval, prism, xf, mirror } from './cut.js';
+import { box, oval, prism, xf, mirror } from '../../engine/js/cut.js';
 import { Body, Doll } from './ragdoll.js';
 import { ANKLE } from './gait.js';
 

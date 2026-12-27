@@ -12,7 +12,7 @@ import { Arms } from './arms.js';
 import { Drones } from './drones.js';
 import { Climb } from './climb.js';
 import { stepDoll, splitBody, cleave, weld, Doll, setPits } from './ragdoll.js';
-import { clipSeg, section, pierced } from './cut.js';
+import { clipSeg, section, pierced } from '../../engine/js/cut.js';
 import { tp, td, itp, segSeg, segOut, norm, cross, dot } from './mat.js';
 import { chestAt, toDoll, chain, ghostPart, limitOf, TEMPLATES, UARM_L, HAND_L, UARM_R, HAND_R, FARM_L, FARM_R } from './people.js';
 

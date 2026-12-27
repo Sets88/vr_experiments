@@ -1,6 +1,6 @@
 import { CFG } from './config.js';
 import { Body, Doll } from './ragdoll.js';
-import { box, oval, prism, xf } from './cut.js';
+import { box, oval, prism, xf } from '../../engine/js/cut.js';
 import { mat, joint } from './mat.js';
 import { lin } from './people.js';
 

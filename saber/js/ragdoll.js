@@ -1,5 +1,5 @@
 import { mat, fromQuat, toQuat, qrot, qirot, tp, td, segSeg, segOut } from './mat.js';
-import { split, bounds, verts, volume, span } from './cut.js';
+import { split, bounds, verts, volume, span } from '../../engine/js/cut.js';
 import { splitMarks } from './marks.js';
 
 // Тела и их падение. Человек — это кости, на каждой кости кусок (выпуклый многогранник) и накладки на нём

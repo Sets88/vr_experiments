@@ -22,6 +22,7 @@ Everything is plain ES modules on top of [three.js](https://threejs.org/). There
 | **Frontier** | [`frontier/`](frontier/) | A survival shooter with production chains: ore to ingots to gun parts and ammunition, five quality grades, gear that wears out, armored machines with parts that can be shot off, and a factory of drills, presses and conveyors that makes the ammunition for you. Three of seven planned stages and a first pass of the fourth — see [`frontier/STAGES.md`](frontier/STAGES.md). |
 | **Holdout** | [`holdout/`](holdout/) | A dead city left to the machines: a district of twenty-five blocks where every house can be entered and searched by hand, patrols hold the streets, and staying unseen is cheaper than fighting — bushes hide, noise travels, a thrown brick distracts. A knife, a bat, a bow and one found pistol — and an apartment to board up, furnish with benches and sleep in while the night passes; further north, two far districts that take a forward shelter to work. Stage six of seven. |
 | **Saber** | [`saber/`](saber/) | A road 500 m long, a light sword on one hip, throwing knives on the other and a bow on the back: bolts batted back at the troopers who fired them, bodies cut exactly where the blade passed, duels with red-bladed knights who block, bind and strike back, baton runners to knock down with a bare hand, drone swarms to swat out of the air, gaps to cross hand over hand and a wall to climb and leave by cable. Every loop of the road brings more of them. |
+| **Beats** | [`beats/`](beats/) | A rhythm game with two light swords: add links to song archives, and blocks fly at you on the beat to be cut the way their arrows point. |
 
 The root [`index.html`](index.html) is a launcher that lists them.
 
@@ -176,7 +177,7 @@ Six stages of a seven-stage plan ([`holdout/STAGES.md`](holdout/STAGES.md), rule
 - A road 20 m wide and 500 m long, from the near gate to the far one, with huts, barricades and crates to get behind. Squads come out of the haze the whole way; the far gate opens when the last of them is down, and stepping through it starts the road again on the next loop, with more of them.
 - The sword hangs on one hip, throwing knives on the other, the bow on the back. A thing is in the hand for as long as the grip is held and goes back to its place when the grip is let go. A knife is thrown: the grip is let go in mid-swing and the knife flies where the hand was going, as fast as the hand was (`saber/js/arms.js`); a throw that would pass close to an enemy bends into him, and there is always another knife on the belt.
 - Troopers shoot slow bolts. The sword bats them away: a bolt that meets the blade dead on flies back at the one who fired it, one caught off-centre glances away to that side. A trooper far away sometimes jumps aside from a thrown knife; a knight knocks it out of the air.
-- The sword cuts exactly where it passed. A body is sixteen bones, each a rounded convex polyhedron; the cut plane is built from where the blade entered a piece and where it left it. If the blade went clean through — the whole cross-section of the piece lies inside the strip the blade swept — the piece is split along the plane and what is left becomes a ragdoll with joint limits (`saber/js/cut.js`, `saber/js/ragdoll.js`). If it only went in, the piece stays whole and keeps a burnt hole and a slit where the blade was (`saber/js/marks.js`).
+- The sword cuts exactly where it passed. A body is sixteen bones, each a rounded convex polyhedron; the cut plane is built from where the blade entered a piece and where it left it. If the blade went clean through — the whole cross-section of the piece lies inside the strip the blade swept — the piece is split along the plane and what is left becomes a ragdoll with joint limits (`engine/js/cut.js`, `saber/js/ragdoll.js`). If it only went in, the piece stays whole and keeps a burnt hole and a slit where the blade was (`saber/js/marks.js`).
 - A cut through the head, the body or a leg kills. A cut through an arm only takes the arm: the wounded one drops his weapon, goes down on his knees holding the stump and counts as beaten — the gate opens without him.
 - Huts, barricades and crates can be carved (`saber/js/road.js`). Each is a set of convex cells glued together — a hut is four wall slabs and a roof. A pass of the blade splits every cell it went through along the plane of the pass, and the two halves stay glued where the blade did not go; cells that are no longer held by anything standing on the ground fall out as one rigid piece. A few cuts that meet take a notch out of a crate or a door out of a wall, and walking collides with what is actually left, so the door can be walked through.
 - Troopers aim for the helmet and only a bolt that reaches it hurts; one that misses the head flies on. A bolt sent back with the sword burns a hole through whoever it hits, and through cover, and flies on. The hole is real: the pixels of the piece near the bolt's path are discarded in the shader, so the road shows through it (`saber/js/draw.js`).
@@ -191,6 +192,16 @@ Six stages of a seven-stage plan ([`holdout/STAGES.md`](holdout/STAGES.md), rule
 - Duels are tuned with two bots: one that swings like a player in a headset (three swings a second), which loses close to half its fights, and one that waits for the hologram, parries and cuts, which wins.
 
 The full rules and controls are on each game's start screen.
+
+### Beats
+
+- The songs are your own: the start screen keeps a list of names and links. A link leads to a zip archive with `Info.dat`, level files and the music (map formats 2, 3 and 4), or to a map page on BeatSaver. The game downloads the archive, checks it and keeps it in the browser, so the next time it starts without the network. No songs are included.
+- The start screen and the **BeatSaver** screen in the game search BeatSaver and list its best rated maps — of all time, of the last three months, and with an easy level — page after page, live from its API (`beats/js/top.js`). Maps that need add-ons for another game are left out.
+- A browser may only download from sites that allow it (CORS). BeatSaver does; for the rest there is **Choose file**.
+- The left sword cuts red blocks, the right one blue, the way the arrow points; bombs are not to be touched, walls are leaned out of or ducked under. 90° and 360° levels are not supported and are hidden.
+- The position of a block is a function of the song's time, which comes from the sound card's clock, so skipped frames do not shift the beat (`beats/js/audio.js`). **Block delay** on the start screen makes up for late sound.
+- A hit is checked along the whole path of the blade between two frames (`beats/js/judge.js`), and the block is split along the plane of the swing (`engine/js/cut.js`). A right cut gives sparks, two halves and a strong buzz; a wrong one knocks the block away whole and grey. **Vibration** on the start screen sets the strength.
+- `?auto` in the address lets a bot play — a quick look at a map without a headset. `node beats/test/core.mjs [archive.zip]` checks the archive reader, the map parser and the scoring.
 
 ## Running
 
@@ -264,6 +275,7 @@ delve/          a game: index.html, js/, css/, assets/
 frontier/       a game: index.html, js/, css/, assets/, DESIGN.md, STAGES.md
 holdout/        a game: index.html, js/, css/, assets/, test/, DESIGN.md, STAGES.md
 saber/          a game: index.html, js/, css/, assets/
+beats/          a game: index.html, js/, css/, assets/, test/
 ```
 
 ### Engine
@@ -290,6 +302,7 @@ saber/          a game: index.html, js/, css/, assets/
 | `batch.js`, `round.js` | Everything that moves drawn as boxes in one instanced mesh, rewritten every frame; optionally with rounded edges of a fixed world radius, computed in the vertex shader. `round.js` is the corner lattice shared with static meshes. |
 | `hands.js`, `joint.js` | The player's hands built of boxes with finger poses, and joints for box models (Frontier, Holdout). |
 | `machine.js` | Box-model builder for machines — body, legs, rotors, modules that can be shot off, hit volumes — and three machines shared by Frontier and Holdout. |
+| `cut.js`, `blades.js` | Convex polyhedra and splitting them by a plane; drawing the pieces, light blades and their trails (Saber, Beats). |
 | `net.js` | Serverless peer-to-peer networking over WebRTC: a reliable channel for game events and a fast one for poses. |
 
 For multiplayer, peers find each other by room code through public Nostr relays (via [Trystero](https://github.com/dmotz/trystero)) and public STUN servers; after that the data flows directly between browsers. The networking module is only loaded once a player picks a multiplayer mode.
@@ -330,7 +343,7 @@ For multiplayer, peers find each other by room code through public Nostr relays 
 
 ## Debugging
 
-Add `?debug` to a game's URL to expose its internals on `window` — `window.vrShoot`, `window.vrArchers`, `window.vrPingPong`, `window.vrBilliards`, `window.vrBoxing`, `window.vrBunker`, `window.vrDelve`, `window.vrFrontier` or `window.vrSaber` (scene, game state, config and helper functions) — for poking around in the browser console.
+Add `?debug` to a game's URL to expose its internals on `window` — `window.vrShoot`, `window.vrArchers`, `window.vrPingPong`, `window.vrBilliards`, `window.vrBoxing`, `window.vrBunker`, `window.vrDelve`, `window.vrFrontier`, `window.vrSaber` or `window.vrBeats` (scene, game state, config and helper functions) — for poking around in the browser console.
 
 ## Notes
 

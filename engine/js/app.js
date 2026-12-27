@@ -188,11 +188,28 @@ export function createApp({
       return controllers.find((c) => c.userData.connected && c.userData.source?.handedness === handedness) || null;
     },
 
-    pulse(ctrl, strength, ms) {
-      const gp = ctrl?.userData.source?.gamepad;
-      const act = gp?.hapticActuators?.[0];
-      if (act?.pulse) act.pulse(strength, ms).catch(() => {});
-      else gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength })?.catch?.(() => {});
+    // Живой gamepad контроллера: из текущей сессии, а не тот, что пришёл с событием connected, — он мог устареть.
+    gamepad(ctrl) {
+      const src = ctrl?.userData.source;
+      if (!src) return null;
+      for (const q of renderer.xr.getSession?.()?.inputSources || []) if (q.gamepad && q.handedness === src.handedness) return q.gamepad;
+      return src.gamepad || null;
+    },
+
+    // Вибрация. Браузеры шлемов умеют её по-разному, а неудачу часто не показывают, поэтому команда уходит всеми
+    // способами, какие есть: way — 'pulse' (hapticActuators), 'effect' (vibrationActuator) или оба сразу.
+    // Возвращает обещание списка ответов — для экрана проверки.
+    pulse(ctrl, strength, ms, way = '') {
+      const gp = app.gamepad(ctrl), out = [];
+      const run = (name, f) => {
+        let r;
+        try { r = Promise.resolve(f()); } catch (err) { r = Promise.reject(err); }
+        out.push(r.then((v) => `${name}: ${v}`, (err) => `${name}: ${err?.message || err}`));
+      };
+      if (way !== 'effect') for (const a of gp?.hapticActuators || []) if (a?.pulse) run('pulse', () => a.pulse(strength, ms));
+      const v = gp?.vibrationActuator;
+      if (way !== 'pulse' && v?.playEffect) run('effect', () => v.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: strength, weakMagnitude: strength }));
+      return Promise.all(out);
     },
 
     // Мировая позиция головы.

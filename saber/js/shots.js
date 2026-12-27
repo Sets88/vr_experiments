@@ -1,5 +1,5 @@
 import { CFG } from './config.js';
-import { clipSeg } from './cut.js';
+import { clipSeg } from '../../engine/js/cut.js';
 import { itp, segSeg, segOut, basis } from './mat.js';
 import { frame } from './enemies.js';
 import { KNIFE_TIP } from './models.js';
